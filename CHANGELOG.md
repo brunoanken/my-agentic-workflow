@@ -241,6 +241,19 @@ inside the diff.
 - `enhance-code` — new "Parallel types" maintainability check, including types outside the diff
   and code that copies fields one by one from one type into another.
 
+## 2026-11-04 — record-demo-video links its video; dead third-party skills dropped
+
+### Changed
+
+- `record-demo-video` — the final report references the video with the `<tidewave-video>` tag that
+  `startRecording` logs, so the user gets a player and a download button instead of a bare path.
+  This edit existed only in a local copy and is now in the repo.
+
+### Removed
+
+- `building-native-ui`, `native-data-fetching` (expo/skills) and `installing-tigris-storage`
+  (tigrisdata/skills) — deleted upstream, so dropped from the README's reference table.
+
 ## 2026-10-28 — story-loop claims its ticket
 
 `story-loop` already read the tracker issue behind a source for context, but left its status alone,
