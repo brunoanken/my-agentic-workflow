@@ -63,7 +63,7 @@ Keep the total flow well under 5 minutes (recording auto-stops there). If scope 
 
 ### 5. Wrap up
 
-Report where the video was saved and give a one-line summary of what it covers. If you skipped anything from the original scope (low-value internal changes, or beats cut for time), say so.
+Reference the video with the `<tidewave-video>recording-….webm</tidewave-video>` tag that `startRecording` logs, so the user gets the player and a download button. A plain file path does not give them either, so always include the tag, and repeat it whenever you mention the video again. Then report where the video was saved and give a one-line summary of what it covers. If you skipped anything from the original scope (low-value internal changes, or beats cut for time), say so.
 
 ## Anti-patterns to Avoid
 

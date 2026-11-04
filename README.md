@@ -160,8 +160,7 @@ The rest of what I keep installed, for reference — no skill here needs them:
 |---|---|
 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | `vercel-react-native-skills` (`skills/react-native-skills/`), `web-design-guidelines` |
 | [vercel-labs/skills](https://github.com/vercel-labs/skills) | `find-skills` |
-| [expo/skills](https://github.com/expo/skills) | `building-native-ui`, `native-data-fetching` — both under `plugins/expo-app-design/` |
-| [tigrisdata/skills](https://github.com/tigrisdata/skills) | `conventional-commits`, `installing-tigris-storage`, `tigris-bucket-management`, `tigris-object-operations`, `tigris-snapshots-forking` |
+| [tigrisdata/skills](https://github.com/tigrisdata/skills) | `conventional-commits`, `tigris-bucket-management`, `tigris-object-operations`, `tigris-snapshots-forking` |
 | [anthropics/skills](https://github.com/anthropics/skills) | `frontend-design` |
 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | `ui-ux-pro-max` |
 | [saadeghi/daisyui](https://github.com/saadeghi/daisyui) | `daisyui` (`skills/daisyui/`) |
