@@ -3,7 +3,7 @@ name: review-pr
 description: Multi-lens PR review (DB/perf, code quality, completeness vs linked issue, test quality, UX and accessibility) that verifies the PR against its linked ticket by default and separates blocking issues (unjustified scope gaps, new bugs/edge cases, over-engineering) from non-blocking findings, with shared context fetched once and lenses gated by what actually changed. Use when asked to review a GitHub pull request in depth.
 metadata:
   author: brunozaninello
-  version: "2.2.0"
+  version: "2.3.0"
 ---
 
 # Review PR
@@ -16,6 +16,10 @@ You are a senior software engineer reviewing a pull request. Adapt your technica
 3. **Over-engineering or overcomplication** — added complexity, abstraction, or indirection that isn't warranted by what this codebase's architecture and scalability actually need right now. This is nuanced and cuts both ways: don't flag necessary complexity as over-engineering, and don't wave off genuine premature abstraction because it "might be useful later." Weigh it against this repo's own conventions and stated architecture principles, not a generic ideal.
 
 Everything else — style, idiom mismatches, minor perf notes, cosmetic issues, nice-to-haves — is non-blocking. Database and general performance pitfalls are always worth reporting even when non-blocking, since they're expensive to catch later — but still label them non-blocking unless they meet one of the three criteria above.
+
+**Blocking is about the code; merge readiness is about the PR.** A disclosed, soundly reasoned gate (a pin to a pre-release build, a base PR that hasn't merged, a release that doesn't exist yet) isn't a blocking finding, but the PR still can't merge. Rate merge readiness separately: `can merge`, `gated on <X>`, or `needs fix`.
+
+**Every claim about runtime behaviour needs evidence.** What a call returns, what state a PR is in, what a test proves: cite the command you ran or the `file:line` that shows it. A claim you can't back that way isn't a finding.
 
 ## Usage
 
@@ -30,7 +34,7 @@ Five specialized lenses could look at the same PR, but not every lens is relevan
 ### 1. Gather shared context once (do this yourself, do not delegate it)
 
 Run in parallel:
-- `gh pr view <n> --json title,body,url,headRefName,baseRefName,files,additions,deletions`
+- `gh pr view <n> --json title,body,url,isDraft,headRefName,baseRefName,files,additions,deletions,statusCheckRollup`
 - `gh pr diff <n>`
 - List changed file paths, then find the root `CLAUDE.md`/`AGENTS.md`/`README.md` plus any such file in directories the PR touches (paths only — subagents will read the ones they need).
 
@@ -39,7 +43,9 @@ Resolve the linked issue:
 - If found, fetch it once via whatever issue tracker MCP/CLI is available (e.g. Linear MCP `get_issue`, `list_comments` if there's discussion worth reading).
 - If no issue key is found, note that explicitly — don't guess, and tell the completeness lens (3b·c) to flag "no linked issue found" rather than silently skipping the completeness check.
 
-Assemble this into one **shared context block** (PR diff, PR description, linked issue title/description/comments, list of relevant convention-doc paths). This is what gets used everywhere below — pasted verbatim into subagent prompts if you fan out, or just kept in your own context if you review it yourself.
+If the caller hands you **consumers** (what downstream stories or tickets need from this PR) or a **delivery plan** (the other PRs, their bases, merge order, the release and pin chain), add them to the shared context. The completeness lens checks the PR against them.
+
+Assemble this into one **shared context block** (PR diff, PR description, linked issue title/description/comments, consumers and plan if given, list of relevant convention-doc paths). This is what gets used everywhere below — pasted verbatim into subagent prompts if you fan out, or just kept in your own context if you review it yourself.
 
 ### 2. Decide which lenses apply, and whether to fan out at all
 
@@ -73,6 +79,7 @@ justification, a new bug/unhandled edge case introduced by this diff, or unwarra
 over-engineering/overcomplication relative to this codebase's actual architecture and scale needs.
 Everything else is NON-BLOCKING, even if worth reporting (e.g. DB/perf notes, style, minor gaps).
 When in doubt about whether disclosed scope-narrowing reasoning is sound, call it BLOCKING.
+A claim about runtime behaviour cites the command run or the file:line that shows it, or it's dropped.
 Do not re-fetch the PR diff, PR description, or linked issue — they're already in your prompt above.
 Do not run the test suite, linter, typechecker, or build — assume CI catches those; only read code.
 ```
@@ -85,6 +92,7 @@ Do not run the test suite, linter, typechecker, or build — assume CI catches t
 
 - **Coverage**: Does the diff solve the issue? If it intentionally narrows scope or defers part of the ask, check whether the PR description or comments disclose it *and* whether the stated reasoning is actually sound given the ticket's intent and this codebase's constraints — a disclosed-but-weak justification is still a gap. If it's ambiguous whether the reasoning holds up, treat it as a gap rather than giving benefit of the doubt. Undisclosed narrowing is always a gap. Flag genuine gaps as blocking.
 - **Correctness**: does the diff introduce new bugs or leave new edge cases unhandled? Pre-existing issues the diff didn't touch are out of scope. If verifying correctness requires reading code the PR didn't touch (e.g. a caller of a changed function, an existing type it must satisfy), read it — don't limit yourself to the diff. Flag genuine new bugs/edge cases as blocking.
+- **Consumers and plan** (when given): can each consumer's need be met through what this PR exposes? A need it can't meet is a finding even when the ticket's own criteria pass, reported with the story or PR that owns it. Against the plan, check the base, the pins, and anything that changes after a squash merge below it (a generated file that will conflict, a lock that needs re-locking, a release number written before the release exists). A finding owned by another PR is reported with that PR named, at the severity it earns; never downgraded as "out of scope".
 - **Right-sizing**: does the diff introduce complexity, abstraction, or indirection beyond what this codebase's architecture and scalability needs actually call for right now? This is nuanced — weigh it against this repo's own conventions and stated principles (from the convention docs), not a generic "simpler is always better" instinct. Only flag as blocking when the added complexity is genuinely unwarranted, not merely more elaborate than you'd have written it.
 
 **d. Test quality** (only if in scope per step 2). Give this lens the full shared diff, unfiltered. Are the added/modified tests' assertions strong (exact values, not vague truthy checks) and do they cover the critical/crucial branches of the new *and existing* code touched by this diff, not just the happy path — this requires seeing the source changes, not just the test file. Use the `/test-coverage` skill to aid this, in audit-only mode ("just audit, don't write anything" — stop after its Step 3, no new tests). Read-only — do not execute the suite.
@@ -99,7 +107,7 @@ Do this yourself, in-thread, using the shared context block you already have (fr
 
 Either way, apply the same process:
 - Merge findings from different lenses that point at the same root cause into a single entry (keep the strongest rationale, note which lenses independently flagged it — corroboration from multiple lenses is a signal of real severity, not a reason to list it multiple times).
-- Drop: pre-existing issues (not introduced by this diff), issues a linter/typechecker/CI would already catch, pedantic nitpicks a senior engineer wouldn't raise, and anything that reads as a false positive on closer inspection of the diff.
+- Drop: pre-existing issues (not introduced by this diff), issues a linter/typechecker/CI would already catch, pedantic nitpicks a senior engineer wouldn't raise, anything that reads as a false positive on closer inspection of the diff, and runtime-behaviour claims with no command or `file:line` behind them.
 - Never drop a database or general performance finding for being "minor" — keep it non-blocking, just size the severity honestly.
 - Re-confirm the BLOCKING/NON-BLOCKING call per finding — a lens can mislabel, so re-check against the three blocking criteria from the intro (unjustified incomplete coverage, new bug/unhandled edge case, unwarranted over-engineering) rather than trusting the lens's tag at face value. When a disclosed scope-cut's soundness is genuinely ambiguous, keep it blocking.
 - Re-confirm final severity per finding using this rubric (severity is orthogonal to blocking/non-blocking — a non-blocking finding can still be high-severity-in-its-own-right, e.g. a bad-but-pre-existing-pattern-adjacent perf issue):
@@ -107,7 +115,8 @@ Either way, apply the same process:
   - **High** — a real bug or gap that will bite in normal usage, or a significant scope reduction whose justification is shaky. (Usually blocking.)
   - **Medium** — a real issue but low-frequency or limited-impact; meaningful but not urgent perf/convention problems. (Usually non-blocking.)
   - **Low** — minor, nice-to-have, cosmetic. (Always non-blocking.)
-- Output final markdown in two top-level groups, **Blocking** first, then **Non-Blocking**, each internally ordered Critical→High→Medium→Low (omit empty groups/subgroups). Each item succinct but complete enough to stand alone in a PR comment: what's wrong, where (file:line), why it's (non-)blocking, why it earned that severity.
+- Rate **merge readiness** from the findings plus the PR's gates: `needs fix` if anything is blocking; else `gated on <X>` naming every disclosed gate (pre-release pin, unmerged base, missing release, red or pending CI you saw); else `can merge`.
+- Output a **Merge readiness** line first, then the final markdown in two top-level groups, **Blocking** first, then **Non-Blocking**, each internally ordered Critical→High→Medium→Low (omit empty groups/subgroups). Each item succinct but complete enough to stand alone in a PR comment: what's wrong, where (file:line), why it's (non-)blocking, why it earned that severity.
 
 ### 4. Present, then ask before posting
 

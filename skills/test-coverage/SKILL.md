@@ -3,7 +3,7 @@ name: test-coverage
 description: Write tests for staged changes and audit test assertion quality. Analyzes the staged diff, finds existing coverage to extend, writes e2e/integration tests that mimic real user workflows, and holds every assertion to an exact-value bar (identity over count, state over status). Its defaults yield to prompt-level instructions and project conventions in CLAUDE.md/AGENTS.md. Use when adding test coverage, reviewing existing tests, or strengthening weak assertions.
 metadata:
   author: Bruno Zaninello
-  version: "2.4.0"
+  version: "2.5.0"
 ---
 
 # Test Coverage
@@ -94,6 +94,21 @@ Two rules that follow from the table and are worth stating outright:
 - **Identity beats count.** Count passes on stale data, coincidental matches from unrelated tests, and silently-failed setup. Store IDs at creation and verify them in the response. Count is a secondary assertion.
 - **Don't trust the response alone.** An API can echo back a value it never persisted. Re-query the database for anything that mutated.
 
+**A test must be able to fail.** Ask of every test: *if the code under test were wrong, would this
+fail?* Break it in your head: drop the lock, skip the rollback, return the input unchanged, remove
+the filter. If the test still passes, it proves nothing, however exact its assertions. Common cases:
+
+- **A lock test that only holds the lock.** It never races a second writer and never shows the
+  lock released, so removing the lock passes it. Run the competing call and assert its outcome.
+- **"Rows unchanged" under a session that never rolls back.** If the harness shares one session or
+  transaction and never commits or rolls back, the rows look unchanged whatever the code did. Assert
+  through a separate connection, or after the commit or rollback the code is meant to do.
+- **Asserting a value the fixture supplies.** When the expected value is the one the setup wrote,
+  the test passes even if the code never touched it. Make the code produce a value the fixture
+  doesn't contain.
+- **A "no X" case that passes when X is never produced anyway.** Pair it with the case where X
+  appears, against the same setup.
+
 **Test our code, not the library.** Like the table, this holds whatever the test shape — "mimic
 real user behavior" is no reason to drive a library's behavior through our components. Apply
 the **ownership test** to every assertion: *if our code changed and the library didn't, could
@@ -150,7 +165,7 @@ Run the existing tests in that area against **The Bar**. For each test: identify
 
 Categorize by severity:
 
-- **Critical** — passes without verifying the behavior at all: no body assertions after a mutation, missing state verification on money or other irreversible data, count-only checks on the thing the test exists to prove
+- **Critical** — passes without verifying the behavior at all: no body assertions after a mutation, missing state verification on money or other irreversible data, count-only checks on the thing the test exists to prove, or a test that can't fail (see **A test must be able to fail**). Name the break that would pass it
 - **Warning** — incomplete: status without body, existence without value, related entities unverified
 - **Suggestion** — could be sharper: add before/after comparison, verify more fields, cover an edge case
 - **Removal candidate** — fails the ownership test (see **The Bar**): only a library bug could make it fail, or it re-tests a wrapper's promise outside the wrapper's test file. Also any test that only re-asserts a declaration (see **The Bar**)
@@ -226,7 +241,7 @@ test "invoice lifecycle" { ... }
 
 ### Step 6 — Self-audit
 
-Before reporting done, re-read the tests you just wrote against **The Bar**. Writing tests and grading them are the same standard — apply it to your own work. Delete any test or assertion that fails the ownership test.
+Before reporting done, re-read the tests you just wrote against **The Bar**, and ask of each whether it would fail if the code were wrong. Writing tests and grading them are the same standard — apply it to your own work. Delete any test or assertion that fails the ownership test.
 
 ### Step 7 — Report
 
