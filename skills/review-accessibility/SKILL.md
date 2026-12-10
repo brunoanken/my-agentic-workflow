@@ -3,7 +3,7 @@ name: review-accessibility
 description: Web accessibility (WCAG 2.2 AA) at both ends of a change. Requirements mode turns a UI story or feature into testable a11y acceptance criteria before any code is written; review mode checks the staged diff's components, templates, and styles for a11y defects, reports them grouped by impact, and fixes them. Delegates WCAG guidance to the third-party `accessibility` skill. Use when writing or researching a UI story, when reviewing frontend changes, or when asked about accessibility, a11y, keyboard or screen-reader support, focus management, contrast, or WCAG. Web only — not React Native.
 metadata:
   author: Bruno Zaninello
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Review Accessibility
@@ -71,7 +71,17 @@ UI template expects.
    - **Dialogs / drawers** — focus moves into it on open, stays inside while open, Escape closes it,
      focus returns to the trigger on close, the dialog has a name.
    - **Async feedback** — success/error toasts and "results updated" changes are announced through a
-     polite live region without moving focus.
+     polite live region without moving focus. A live region announces a change; it is never the only
+     place the content lives. Content that is visible stays readable where it is shown.
+   - **Reading order** — screen-reader users jump to a heading, then read forward. The content under
+     a heading comes after it in DOM order, and it is in the accessibility tree there (1.3.1, 1.3.2).
+     Never `aria-hidden` visible, meaningful text to stop a double read. Remove the duplicate copy
+     (often an sr-only status) instead.
+   - **Generic action controls** — a "Change", "Edit", "Done" or "Remove" button names what it acts
+     on, so it makes sense on its own and in a list of controls (2.4.6, 4.1.2). For a disclosure, use
+     the [disclosure card](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-card/)
+     pattern: `aria-labelledby` pointing at the button and at the text it changes, plus
+     `aria-expanded` and `aria-controls`. The visible word stays in the name (2.5.3).
    - **Route changes (SPA)** — document title updates; focus moves to the new page's heading or main.
    - **State shown visually** — status, selection, and validity aren't conveyed by color alone (1.4.1);
      text contrast ≥ 4.5:1, UI components and focus indicators ≥ 3:1 (1.4.3, 1.4.11).
@@ -83,7 +93,10 @@ UI template expects.
    - Strong: "After activating *Delete invoice*, focus is inside `dialog` named *Delete INV-001?*;
      Escape closes it and focus returns to the *Delete invoice* button."
 4. **Add matching test scenarios** for the story's Test Plan, using role/label locators
-   (`getByRole`, `getByLabel`). If the repo already has `@axe-core/playwright` or `jest-axe`, add one
+   (`getByRole`, `getByLabel`). jsdom can't simulate a screen reader, so test reading order by its
+   proxies: the text under a heading isn't inside an `aria-hidden` subtree and follows the heading in
+   DOM order (`compareDocumentPosition`), and a generic control's name carries its context
+   (`getByRole('button', { name: /Thu, Nov 12.*Change/ })`). If the repo already has `@axe-core/playwright` or `jest-axe`, add one
    scan of the new view scoped to the changed region. If it doesn't, don't add the dependency — list
    it under the story's open questions instead.
 5. **Name the primitives** from the step above that satisfy each criterion, so implementation reuses
@@ -110,7 +123,10 @@ the index or working tree state. Use read-only commands (`git diff --staged`, `g
    focus, keyboard events, or live regions. If none of these changed, say "No UI surface touched" and
    stop.
 3. **Find the scope anchor**: if the work has a user story (`docs/YYYY_MM_DD_*/user-stories.md`),
-   read its **Accessibility** section. Every unmet criterion there is a finding.
+   read its **Accessibility** section. Every unmet criterion there is a finding. The criteria are a
+   floor, not the scope. They can be wrong, so run step 5 in full even when every criterion is met.
+   A finding that contradicts a criterion is still a finding: report it, and quote the criterion that
+   caused it.
 4. **Rendered check, if one is cheap**: if a dev server for the changed view is already running and a
    browser tool is available (Chrome DevTools MCP preferred, for `lighthouse_audit` and
    `take_snapshot`), run the `accessibility` skill's evidence-led workflow on that view. Don't start
@@ -119,7 +135,9 @@ the index or working tree state. Use read-only commands (`git diff --staged`, `g
 5. **Analyze each changed file in full**: names and roles, keyboard operability and focus order,
    focus management on open/close/navigate, form labelling and error association, live-region
    announcements, color and contrast, target size, motion, and semantic structure (landmarks,
-   heading order, table headers, lists). For contrast, resolve design tokens to actual values where
+   heading order, table headers, lists). Walk each new heading as a screen reader would: jump to it,
+   then read forward. Each `aria-hidden` on visible text, and each live region that holds content
+   shown elsewhere, needs a reason. Read each control's name out of context. For contrast, resolve design tokens to actual values where
    the theme files allow; where they don't (runtime themes), mark the finding *needs rendered check*
    rather than guessing a ratio.
    Also check **component APIs** the diff adds or changes — see below.
@@ -173,12 +191,14 @@ screen reader, magnification, or reduced motion can no longer do.
 unreachable or inoperable by keyboard; a keyboard trap; an input with no label; an icon-only button
 with no accessible name; a dialog that doesn't take focus, so screen-reader users never learn it
 opened; a form whose errors are neither announced nor associated, so it can't be completed; a
-required decision conveyed by color alone.
+required decision conveyed by color alone; visible content that is `aria-hidden` and read only
+through a live region placed elsewhere, so heading navigation skips it.
 
 **Medium Impact** — Should fix. The task is possible but degraded. Examples: text contrast below
 4.5:1; focus not returned to the trigger after a dialog closes; an async result that isn't
 announced; an SPA route change that leaves focus on the old link; targets under 24×24px; skipped
-heading levels; animation that ignores `prefers-reduced-motion`.
+heading levels; animation that ignores `prefers-reduced-motion`; a "Change" or "Edit" button whose
+name doesn't say what it changes.
 
 **Low Impact** — Nice to have. Examples: redundant ARIA duplicating native semantics; `aria-label`
 repeating visible text; decorative images with non-empty `alt`; a new component prop that renames

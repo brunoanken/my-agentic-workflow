@@ -31,6 +31,25 @@ it does fail the test.
   through the first use case that relies on them. Step 3 flags tests that only re-assert a
   declaration as removal candidates.
 
+## 2026-11-12 — a11y criteria that hide content from heading navigation
+
+An agent-built time picker passed every a11y criterion and its own review, then a human reviewer
+found two screen-reader defects. Requirements mode wrote them into the criteria. Both came from
+sr-only status announcements: the picked time lived in a live region placed before its heading,
+with the visible summary `aria-hidden` to avoid a double read. Jumping to the heading skipped the
+time entirely, and the "Change" button gave no context. Review mode treated the criteria as its
+scope, so it never questioned them.
+
+### Changed
+
+- `review-accessibility` (1.2.0):
+  - Requirements mode gets two new patterns. **Reading order**: content follows its heading in the
+    tree, and visible text is never `aria-hidden` to stop a double read. **Generic action controls**:
+    "Change", "Edit" and similar buttons name what they act on, using the disclosure-card pattern.
+  - Test scenarios test reading order through jsdom proxies.
+  - Review mode treats the story's criteria as a floor rather than the scope, and walks each new
+    heading as a screen reader would.
+
 ## 2026-11-12 — catch parallel types before and after implementing
 
 An agent-written PR added a new slot type that repeated an existing one's fields plus one more,
