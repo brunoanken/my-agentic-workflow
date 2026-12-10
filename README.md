@@ -57,14 +57,14 @@ stories) uses it to turn the story into testable a11y acceptance criteria. After
 |---|---|
 | `write-prd` | Feature idea → PRD: the why, what, and scope, before any code. |
 | `write-tech-design` | PRD → a short design doc for backend or cross-repo work: the sibling feature each part mirrors, 2–3 options per decision, a blind adversarial review, and the user's call on anything public. |
-| `write-user-stories` | PRD (plus tech design, if any) → sequenced, implementation-ready stories with test specs, each classified UI or backend. |
+| `write-user-stories` | PRD (plus tech design, if any) → sequenced, implementation-ready stories with test specs, each classified UI or backend. For work across several PRs or repos, also a delivery plan (slices, repos, bases, dependencies, merge order) that `story-loop` runs from. |
 | `database-change-modeler` | Models Postgres schema changes, migrations, and indexes as a design exercise — tradeoffs, not implementation. |
 
 ### Implementation
 
 | Skill | What it does |
 |---|---|
-| `story-loop` | The big one. Autonomous loop over a work source (stories doc, PRD, Linear issue, PR findings): research → implement → quality gates → verify → commit → PR → self-review, one item at a time, via sub-agents. Logs decisions and open questions as it goes. |
+| `story-loop` | The big one. Autonomous loop over a work source (lane plan, stories doc, PRD, Linear issue, PR findings): pre-flight → research → implement → quality gates → commit → PR → self-review → green CI, per item, via sub-agents. Publishes merge readiness, decisions and open questions to the tracker issue, and ends a lane with a cross-PR check and a merge runbook. |
 
 ### Quality gates
 
@@ -81,7 +81,7 @@ stories) uses it to turn the story into testable a11y acceptance criteria. After
 
 | Skill | What it does |
 |---|---|
-| `create-pr` | Drafts PRs with succinct, thoughtful descriptions. Two modes: Linear-backed, or personal. |
+| `create-pr` | Drafts PRs with succinct, thoughtful descriptions. Two modes: Linear-backed, or personal. A non-interactive loop mode lets `story-loop` call it. |
 | `record-demo-video` | Records a stakeholder-facing video walkthrough of the user-facing changes on a branch. |
 
 ## Dependencies
@@ -179,8 +179,13 @@ The rest of what I keep installed, for reference — no skill here needs them:
 
 **Story Loop** (plugin id `story-loop`, adds `bb loop`) — optional, for `story-loop`. Inside bb, the
 skill reports each run's items, phase rounds, PRs and decisions to the plugin's board. Without it,
-the skill skips reporting; `progress.md` and the decisions doc are unaffected. It's my own plugin,
+the skill skips reporting; `progress.md` and the tracker updates are unaffected. It's my own plugin,
 installed from a local checkout with `bb plugin install <path>`.
+
+**Push notifications** (plugin id `push-notifications`, adds `bb push-notifications`, ships with bb) —
+optional, for `story-loop`. The skill uses it to tell you when pre-flight parks an item or a
+question needs your decision. Without it, those still land in the tracker issue's "Needs your
+decision" list.
 
 ## Changelog
 

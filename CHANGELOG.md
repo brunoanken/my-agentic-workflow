@@ -17,6 +17,64 @@ Entries are grouped by date, and each line names the skill it touches.
 
 ---
 
+## 2026-12-10 — factory runs 1 and 2: plans, proof and the tracker
+
+Two autonomous `story-loop` runs over a multi-repo lane each got an independent review. Both shipped
+small, clean PRs and both left the same problems. Every review missed findings that cross PRs or
+stories (7 of 11 misses). The disclosed dev pin, the one thing that stopped every PR from merging,
+was rated a follow-up both times, partly because briefs pre-excused it. Reviewers ran tests on the
+wrong database because review briefs lacked the env section. Children stated runtime behaviour they
+never ran, and the orchestrator copied it forward. Missing inputs and releases were knowable before
+launch. A hand-written run contract carried rules the skill didn't have.
+
+### Changed
+
+- `story-loop` (2.0.0):
+  - A lane plan (a stories doc's Delivery Plan) can be the source: slices, repo and base per slice,
+    depends-on, consumers. It replaces a hand-written run contract. The contract can also name an
+    env file outside the repos, an insights doc and the previous run's review.
+  - New pre-flight step: inputs, upstream PRs and releases, CI log access, env. A miss parks the
+    dependent items, notifies the human (push notification inside bb), and the run continues.
+  - Run rules moved in from the contract: order by mergeability with dev-pin slices last; a short
+    path for pin-only and proto-only slices; one gates child, acceptance in a separate child;
+    implementers write the Test Plan and `/test-coverage` audits it; parallel writers across repos,
+    one per repo.
+  - Research adds "Consumers" (what later stories need, quoted) and "Repo facts" (each with its
+    proof).
+  - Every brief is body + the repo's env section + a standing footer, review briefs included. The
+    footer requires a command or `file:line` for any runtime claim and bans future release numbers.
+    Briefs state facts, never verdicts; phrases like "known follow-up" are banned.
+  - Shared spec docs are never edited for status. PRs go through `/create-pr` loop mode with a
+    merge-readiness line. A new CI step: done only on green; a fast death is rerun first.
+  - After each ticket, a small repo-docs PR with verified repo facts. After each lane, a lane check
+    on the default model and a merge runbook in the tracker.
+  - `DECISIONS.md`: the tracker issue is the home. A "Factory status" section in its description,
+    replaced on each update: merge readiness, Needs your decision, Decisions made without you, Open
+    findings. One comment per finished item, no @mentions, the local doc only as scratch. Gaps
+    between stories are open questions even when the item's own criteria pass.
+  - `REVIEW.md`: reviews always on the default model, with the env section, consumers and plan;
+    cross-slice findings name their owner instead of being capped "out of slice"; the reviewer rates
+    merge readiness, and a disclosed dev pin is a gate; claims without evidence are rejected before
+    anything is fixed or published.
+  - `INTAKE.md`: a lane plan branch that derives order, parallelism and the pre-flight list.
+  - `TIMING.md`: phase rows with thread, model and active-writer columns filled at spawn, item rows
+    that include research, and a wall-clock total.
+- `review-pr` (2.3.0) — rates merge readiness apart from blocking; disclosed gates block merging
+  even when the code is fine. Runtime claims need a command or `file:line`. Checks the PR against
+  consumers and a delivery plan when given.
+- `test-coverage` (2.5.0) — "a test must be able to fail": the audit asks whether each test would
+  fail if the code were wrong, and flags lock tests that only hold the lock, "rows unchanged" under
+  a session that never rolls back, and values the fixture supplies.
+- `create-pr` (1.1.0) — a non-interactive loop mode: no questions, reads the tracker, adds a
+  merge-readiness line and the run's decisions, writes `Part of` for one of several PRs. Every PR
+  keeps the repo's PR template checklist.
+- `write-user-stories` (1.4.0) — a Delivery Plan for work across several PRs or repos: per-slice
+  repo, base, depends-on and consumers, plus the release and pin chain, merge order, deploy windows
+  and preconditions.
+- `write-tech-design` (1.1.0) — a Contracts section names what each part hands another: shape, the
+  semantics the consumer relies on (including stale or concurrent writes), and how it ships.
+- README: the push-notifications bb plugin, optional, for `story-loop`.
+
 ## 2026-12-10 — no tests for declaration-only changes
 
 A PR review flagged tests an agent wrote for a schema-only change (a new table and migration, no
