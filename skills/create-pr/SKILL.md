@@ -4,9 +4,31 @@ description: >-
   Create draft PRs with solid, succinct, and thoughtful descriptions.
   Supports two workflows: Linear-backed (official work, references the issue in
   title and description) and personal (no external references, works from git
-  history and optional user-stories docs). Use when asked to create a PR, open a
-  pull request, or draft a PR description.
+  history and optional user-stories docs). Has a non-interactive loop mode for
+  orchestrators such as story-loop. Use when asked to create a PR, open a pull
+  request, or draft a PR description.
+metadata:
+  author: Bruno Zaninello
+  version: "1.1.0"
 ---
+
+## Loop mode
+
+When the caller says **loop mode** (story-loop does), run without a human:
+
+- **Ask nothing.** Skip Step 2. The caller passes the base branch, stack position, tracker issue
+  (if any), what's deferred, the decisions, and a merge-readiness line. Anything it didn't pass,
+  take from the branch, the commits and the tracker; say what you assumed in the Decisions section.
+- **Routing** — Linear-backed when the caller names a tracker issue, personal otherwise. Use the
+  issue it names; never infer one from the branch name alone.
+- **Read the tracker** for the issue's asks and discussion, as Step 3 does.
+- **Body** — the workflow's template with two additions: a `**Merge readiness:** …` line at the
+  very top, and the run's decisions for this PR in "Decisions & tradeoffs", each with how to
+  override it. Keep the repo's PR template checklist (Step 4). When the PR is one of several for
+  the issue, write `Part of <ID>` instead of `Closes <ID>`, so the first merge doesn't close it.
+- **Return** the PR URL and number. No Slack snippet.
+
+Everything else (draft only, never merge, no uncommitted docs referenced) holds in loop mode too.
 
 ## Workflow routing
 
@@ -41,7 +63,7 @@ If the branch name contains a Linear ticket pattern (`LIN-\d+` or `lin-\d+`), ex
 
 ## Step 2 — Ask interactive questions
 
-Always ask these questions before generating. Use the `question` tool — batch them into a single call.
+Skipped in loop mode. Otherwise, always ask these questions before generating. Use the `question` tool — batch them into a single call.
 
 ### Common questions (both workflows)
 
@@ -141,6 +163,12 @@ Closes LIN-XXX
 - **Approach**: ... — **Why we didn't go with it**: ...
 ```
 
+### Repo PR template
+
+If the repo has a PR template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`,
+or `docs/pull_request_template.md`), keep its checklist in the body, after the sections above. Tick
+only the items the branch actually meets; leave the rest unticked rather than dropping them.
+
 ### Product-log guidelines
 
 The "What shipped" section is designed to be copy-pasted into a Slack channel for non-technical stakeholders. Rules:
@@ -195,7 +223,7 @@ After creation, display:
 
 - **Never reference uncommitted documents** in the PR description or title.
 - **Never link Linear issues** in personal-workflow PRs.
-- **Never skip the interactive questions** — rushing to generation produces generic PRs.
+- **Never skip the interactive questions** outside loop mode — rushing to generation produces generic PRs.
 - **Never merge or mark ready** — the skill creates draft PRs only. The user takes it from there.
 - **Don't guess the Linear issue ID** without confirming with the user — branch patterns can be misleading (e.g., a branch for LIN-123 might actually close LIN-124).
 - **Don't fabricate product-log bullets** — if there's no user-facing change, be honest about it ("Laying groundwork for..." is fine).
