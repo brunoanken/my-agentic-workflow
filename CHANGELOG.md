@@ -17,6 +17,20 @@ Entries are grouped by date, and each line names the skill it touches.
 
 ---
 
+## 2026-12-10 — no tests for declaration-only changes
+
+A PR review flagged tests an agent wrote for a schema-only change (a new table and migration, no
+logic): unique and check constraints, FK cascade, server-default timestamps. They only restated
+the declaration. The ownership test didn't catch them, because the constraint is ours: changing
+it does fail the test.
+
+### Changed
+
+- `test-coverage` (2.4.0) — The Bar gains "test behavior, not declarations": a schema, migration,
+  config value, constant or type definition gets no tests of its own. Its rules are tested
+  through the first use case that relies on them. Step 3 flags tests that only re-assert a
+  declaration as removal candidates.
+
 ## 2026-11-12 — catch parallel types before and after implementing
 
 An agent-written PR added a new slot type that repeated an existing one's fields plus one more,

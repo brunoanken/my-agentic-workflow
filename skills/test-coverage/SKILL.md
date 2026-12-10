@@ -3,7 +3,7 @@ name: test-coverage
 description: Write tests for staged changes and audit test assertion quality. Analyzes the staged diff, finds existing coverage to extend, writes e2e/integration tests that mimic real user workflows, and holds every assertion to an exact-value bar (identity over count, state over status). Its defaults yield to prompt-level instructions and project conventions in CLAUDE.md/AGENTS.md. Use when adding test coverage, reviewing existing tests, or strengthening weak assertions.
 metadata:
   author: Bruno Zaninello
-  version: "2.3.0"
+  version: "2.4.0"
 ---
 
 # Test Coverage
@@ -110,6 +110,19 @@ tests pin what it owns: which options go in which section, the labels, the secti
 
 This rule only removes tests. It never lowers the bar for the ones that stay.
 
+**Test behavior, not declarations.** A schema, migration, config value, constant or type
+definition states what is true; it does nothing on its own. A test that restates it (this
+column is unique, this field defaults to now, this row cascades on delete) fails only when
+someone edits the declaration on purpose, and then it just gets edited too. It passes the
+ownership test and still proves nothing.
+
+- **A declaration-only change needs no tests.** Its tests come with the first use case that
+  reads or writes it.
+- **Test the rule through the use case that relies on it.** If the app turns a uniqueness
+  violation into "already exists", test that the use case returns that error, not that the
+  constraint fires.
+- **Same in the audit.** A test that only re-asserts a declaration is a removal candidate.
+
 ## Workflow
 
 ### Step 1 — Read the change and the ground rules
@@ -140,7 +153,7 @@ Categorize by severity:
 - **Critical** — passes without verifying the behavior at all: no body assertions after a mutation, missing state verification on money or other irreversible data, count-only checks on the thing the test exists to prove
 - **Warning** — incomplete: status without body, existence without value, related entities unverified
 - **Suggestion** — could be sharper: add before/after comparison, verify more fields, cover an edge case
-- **Removal candidate** — fails the ownership test (see **The Bar**): only a library bug could make it fail, or it re-tests a wrapper's promise outside the wrapper's test file
+- **Removal candidate** — fails the ownership test (see **The Bar**): only a library bug could make it fail, or it re-tests a wrapper's promise outside the wrapper's test file. Also any test that only re-asserts a declaration (see **The Bar**)
 
 Report findings before changing anything (format below).
 
