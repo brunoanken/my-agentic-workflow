@@ -51,7 +51,7 @@ improvements, and anything where a sane default exists.
 "This would be a bigger change" and "the client would need updating" are **never** reasons to stop.
 
 **Tripwire: if you catch yourself calling one option "Recommended," that already proves it's
-non-blocking.** A call with an obvious best answer isn't ambiguity worth interrupting for — log it
+non-blocking** — except for the two design calls under "Truly blocking". A call with an obvious best answer isn't ambiguity worth interrupting for — log it
 under this section with that recommendation applied, and move on. Don't draft a question for
 something you've already resolved in your own reasoning.
 
@@ -71,6 +71,15 @@ Blocking means **all three** hold:
    actively worse than the status quo), **and**
 2. There is no reversible default you could take now and revisit, **and**
 3. It's a product or business call that isn't yours — not a technical one you're able to reason to.
+
+Two design calls are blocking without the three-part test, unless a `tech-design.md` or the
+source already decided them:
+
+- **A new or changed public shape in a shared or version-pinned library** — a DTO, factory, client
+  method, or exported function other repos import, including a new parameter on an existing one.
+  Consumers pin it and build on it, so it isn't cheaply reversible.
+- **An A-or-B design menu in the source** ("the ID can go on the input or be bound at
+  construction"). The author listed options instead of choosing: a question, not a default to pick.
 
 Two things sit just outside this and are also worth stopping for, per the skill's autonomy section:
 a conflicting in-flight PR from the same epic, and an environment hazard that would affect

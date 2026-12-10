@@ -1,9 +1,9 @@
 ---
 name: write-user-stories
-description: Transform a PRD into sequenced, implementation-ready user stories with test specifications. Use this skill after write-prd has produced a PRD and you need actionable stories before implementation.
+description: Transform a PRD into sequenced, implementation-ready user stories with test specifications. Use this skill after write-prd has produced a PRD (and write-tech-design, when there is one) and you need actionable stories before implementation.
 metadata:
   author: Bruno Zaninello
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Write User Stories
@@ -17,12 +17,13 @@ Transform a PRD (Product Requirements Document) into a sequenced set of implemen
 3. **Sequence matters** - Stories build on each other in implementation order. Dependencies flow forward, never backward
 4. **Tests are first-class** - Every story specifies what to test and how, with specific assertions, not vague "verify it works"
 5. **Templates are non-negotiable** - You MUST read the template file with the Read tool before writing each story type. No improvising sections from memory
+6. **Hand off decisions, not menus** - Never "A or B". Write "Decided: X, because Y" (citing the tech design if it decided), or state the constraints and leave the choice to the implementer. An undecided public-surface choice goes to Open Questions for the user, never to the implementer
 
 ## Workflow
 
 ### Step 1: Read the PRD
 
-Accept a path to a PRD, or find the most recent one in `docs/`.
+Accept a path to a PRD, or find the most recent one in `docs/`. If a `tech-design.md` sits beside it (from `write-tech-design`), read it too. Its Decided items are settled: stories cite them and don't reopen them.
 
 Parse it fully — understand:
 - Goals, non-goals, and their rationale
@@ -134,6 +135,7 @@ Create the file at `docs/YYYY_MM_DD_feature_name/user-stories.md` using the same
 
 - **Improvising story sections** — Read the template file. Every time
 - **Writing tests as "verify it works"** — Specify exact assertions: status codes, field values, UI text, state changes
+- **"Reuse X" or "same as Y" as a criterion** — Follow it with the behavior that brings along ("filtered by A and B, not by C"), so the criterion is testable and the behavior gets reviewed
 - **Accessibility as an afterthought** — Every UI story gets its Accessibility section before implementation, not a review finding after it
 - **Backward dependencies** — Story 5 should never depend on Story 7. Re-sequence if this happens
 - **Mixing UI and backend in one story** — Split them. Backend first, UI depends on it

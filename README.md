@@ -36,8 +36,8 @@ Import each one from `~/.claude/CLAUDE.md`, using the path to your clone:
 They're built to chain:
 
 ```
-write-prd  →  write-user-stories  →  story-loop
-                                        │
+write-prd  →  write-tech-design  →  write-user-stories  →  story-loop
+              (backend / cross-repo)                           │
                     per story: test-coverage → enhance-code → review-simplifications
                                → review-postgres-schema (if schema touched)
                                → create-pr → review-pr
@@ -56,7 +56,8 @@ stories) uses it to turn the story into testable a11y acceptance criteria. After
 | Skill | What it does |
 |---|---|
 | `write-prd` | Feature idea → PRD: the why, what, and scope, before any code. |
-| `write-user-stories` | PRD → sequenced, implementation-ready stories with test specs, each classified UI or backend. |
+| `write-tech-design` | PRD → a short design doc for backend or cross-repo work: the sibling feature each part mirrors, 2–3 options per decision, a blind adversarial review, and the user's call on anything public. |
+| `write-user-stories` | PRD (plus tech design, if any) → sequenced, implementation-ready stories with test specs, each classified UI or backend. |
 | `database-change-modeler` | Models Postgres schema changes, migrations, and indexes as a design exercise — tradeoffs, not implementation. |
 
 ### Implementation

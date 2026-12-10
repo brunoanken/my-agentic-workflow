@@ -75,7 +75,15 @@ Follow the test plan structure defined in the main SKILL.md:
 
 Include these only when they apply to this specific story. Omit entirely if not applicable.
 
-### 7. API Contract
+### 7. Design Decisions
+Each technical choice the story depends on: a new type, a public signature, where request data travels. Write each one in one of two forms, never "A or B":
+
+```markdown
+- **Decided:** Credit memos get their own `CreditMemoInput` instead of reusing `InvoiceInput`, because they validate differently (`tech-design.md` D1).
+- **Implementer's call:** Where the vendor-balance helper lives. Constraints: no new public export; follows the existing service layout.
+```
+
+### 8. API Contract
 Endpoints, HTTP methods, request/response schemas, status codes, and error formats. Use tables for schemas:
 
 ```markdown
@@ -98,20 +106,20 @@ Errors:
 | 404 | "Vendor not found" | vendor_id doesn't exist |
 ```
 
-### 8. Data Model Changes
+### 9. Data Model Changes
 New or modified tables, columns, constraints, indexes, and migrations. Specify column types, nullability, defaults, and foreign key behavior.
 
-### 9. Performance Criteria
+### 10. Performance Criteria
 Expected throughput, latency bounds, resource limits, or query performance targets.
 
-### 10. Idempotency & Concurrency
+### 11. Idempotency & Concurrency
 How concurrent requests are handled, retry safety, optimistic locking, or race condition prevention.
 
-### 11. Edge Cases
+### 12. Edge Cases
 Boundary values, null handling, race conditions, or unusual input combinations that the implementation must handle correctly.
 
-### 12. Migration & Rollback
+### 13. Migration & Rollback
 How to apply and revert data or schema changes safely. Include ordering constraints if multiple migrations are involved.
 
-### 13. Requirement Traceability
+### 14. Requirement Traceability
 Which specific requirements from the source requirements document this story fulfills. Use the same labels/identifiers used in the requirements doc.

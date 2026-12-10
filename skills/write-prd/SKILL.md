@@ -1,9 +1,9 @@
 ---
 name: write-prd
-description: Transform a feature idea into a Product Requirements Document. Use this skill when you need to define the why, what, and scope of a feature before implementation. Produces a PRD that feeds into write-user-stories for actionable breakdown.
+description: Transform a feature idea into a Product Requirements Document. Use this skill when you need to define the why, what, and scope of a feature before implementation. Produces a PRD that feeds into write-tech-design (backend or cross-repo work) and write-user-stories.
 metadata:
   author: Bruno Zaninello
-  version: "2.1.0"
+  version: "2.2.0"
 ---
 
 # Write PRD
@@ -57,7 +57,7 @@ When the feature involves external interfaces, research what already exists:
 Present your findings and surface decisions that need to be made:
 - Propose goals and non-goals based on what you've learned
 - List each decision point with options and trade-offs
-- Propose a recommended option where you have enough context — **default to the simplest option that achieves the outcome.** The burden of proof is on the more complex option, not the simpler one
+- Propose a recommended option where you have enough context — **default to the simplest option that achieves the outcome.** The burden of proof is on the more complex option, not the simpler one. Simple means clear contracts and low total system complexity, not fewest lines or files; a separate type for a different contract can be the simpler option
 - Flag things you couldn't resolve
 
 **Run a simplicity pass before locking scope.** For each goal, ask: "does removing or shrinking this still achieve the outcome?" Anything that survives only because it's "nice to have," "might be needed later," or "would handle scale we don't have" moves to Non-Goals with a one-line reason.
@@ -88,7 +88,7 @@ Why does this feature need to exist? What pain point are we addressing or what o
 **Non-Goals** — What is explicitly out of scope. This prevents scope creep and misaligned assumptions. Include complexity that was *deliberately simplified away* during the simplicity pass — caching, batching, configurability, edge-case polish, scale concerns — each with a one-line reason (e.g. "Non-goal: bulk import — current volume is ~10/day, manual entry suffices"). Cut scope written down is a decision; cut scope omitted creeps back in during user stories.
 
 #### 3. Feature Description
-What the feature does, described from the user's perspective. Focus on outcomes and behaviors, not implementation. This is the "what it looks like when it's done" section.
+What the feature does, described from the user's perspective. Focus on outcomes and behaviors, not implementation. This is the "what it looks like when it's done" section. Every "reuse X" or "same as Y" is followed by the behavior the user gets from it: "similar items are filtered by stock and region, not by the shopper's saved preferences."
 
 ### Conditional Sections (include only when applicable — omit entirely otherwise)
 
@@ -169,6 +169,7 @@ If there are no open questions, state "None — all decisions resolved during re
 - **Designing for imagined scale** — Don't plan for load, volume, or concurrency you're nowhere near having
 - **Speculative generality** — No config options, abstractions, extension points, or "phase 2 hooks" without a concrete, current need
 - **Gold-plating the goal list** — Every goal must trace back to the problem statement; if cutting it still achieves the outcome, it's a non-goal
+- **Reuse standing in for behavior** — "Uses the same filters as search" hides a product decision inside an implementation detail. State what the user gets from it, so it's reviewed as behavior
 
 ## Output
 
@@ -177,4 +178,4 @@ The final deliverable is a single markdown file:
 docs/YYYY_MM_DD_feature_name/prd.md
 ```
 
-This document is the input for the next step: writing user stories (handled by the `/write-user-stories` skill).
+Next step: the `write-user-stories` skill. For backend or cross-repo work, run the `write-tech-design` skill first. Invoke either via the Skill tool.

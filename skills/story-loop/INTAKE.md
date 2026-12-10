@@ -22,13 +22,18 @@ A source rarely stands alone. Before deriving or picking anything, walk the chai
 it goes and read each level:
 
 ```
-story  →  PRD  →  Linear issue  →  initiative / project
+story  →  tech design  →  PRD  →  Linear issue  →  initiative / project
 PR     →  linked Linear issue    →  PRD
 ```
 
 Each level up tells you *why*, which is what makes autonomous judgment calls defensible. Stop
 climbing when a level adds no constraints you didn't already have. Don't walk *down* into sibling
 stories you weren't asked to do.
+
+A `tech-design.md` (from `write-tech-design`) is settled input. Its Decided items are constraints
+for research and implementation, not options to re-weigh; its Left open items are the
+implementer's call within the constraints given. If the code contradicts a Decided item, park that
+piece as **Open — BLOCKING** instead of designing around it.
 
 Use the Linear MCP tools when a ticket is referenced (`mcp__linear-server__get_issue`,
 `get_document`, `list_comments`). Comments often carry decisions the description never got updated
@@ -40,8 +45,8 @@ Tickets often say "other fields don't change" or "existing fields stay the same.
 *values and meaning* don't change. It doesn't freeze an object's shape. Adding a field to an
 existing response object is backward-compatible unless a consumer validates strictly (a strict
 schema, a closed enum, an exact-keys check); confirm which by reading the consumer. When the new
-work needs a shape that's an existing one plus a field, extend the existing type instead of
-adding a parallel one beside it. Record the call in the decisions doc.
+work needs a shape that's an existing one plus a field under the same contract, extend the
+existing type instead of adding a parallel one beside it. Record the call in the decisions doc.
 
 ## Branch A — the source already enumerates items
 

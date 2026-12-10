@@ -3,7 +3,7 @@ name: review-simplifications
 description: Review changed code purely for simplification — cleaner implementations of the current approach, and structural alternatives (data structures, state handling, module boundaries, algorithms) when a real tradeoff exists. Applies unambiguous, no-tradeoff wins directly and re-verifies them against tests/lint/types; presents anything with a real tradeoff as options instead of picking one. Explicitly excludes database schema, migrations, and query design. Use when asked to simplify code, find a cleaner approach, reduce complexity, or make code more elegant/declarative/functional — outside of bug-hunting or DB review.
 metadata:
   author: Bruno Zaninello
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Review Simplifications
@@ -97,6 +97,10 @@ neighbors — invoke them instead of duplicating their ground:
   fewer lines vs. fewer concepts) where reasonable engineers could land differently.
 - Requires assumptions about future requirements, scale, or usage patterns the current
   code doesn't state.
+- Merges two modes or contracts behind an optional parameter or mode flag (e.g.
+  `source_id: UUID | None` on an existing factory). It saves a function, but every caller
+  now carries both contracts and each mode can inherit the other's defaults. "Keep them
+  separate" is always one of the options, however short the merge's diff.
 
 When unsure which tier, default to tier 2. A wrong "obvious" fix costs a revert and trust;
 a wrong "worth asking" costs one skipped question.

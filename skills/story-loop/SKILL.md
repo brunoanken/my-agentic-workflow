@@ -3,7 +3,7 @@ name: story-loop
 description: Run an autonomous implementation loop over a source of work — a user-stories doc, a PRD, a Linear issue, PR review findings, or a backend PR whose frontend impact must be derived. Resolves a run contract up front (scope, git policy, time tracking, PR self-review, autonomy), normalizes the source into an ordered work list, then drives research → implement → quality gates → verify → commit → PR → self-review-and-fix per item via sub-agents, logging decisions and open questions as it goes. Use when asked to work through stories autonomously, run the story loop, or implement a doc end to end.
 metadata:
   author: Bruno Zaninello
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # Story Loop
@@ -140,7 +140,8 @@ If the source defines its own execution contract, ordering rules, or status conv
 
 If the picked item has open questions or undecided behavior flagged in the source, surface them and
 get a decision before implementing — don't silently pick a default on something the author
-explicitly left open. (This is narrower than general ambiguity; see `DECISIONS.md`.)
+explicitly left open. A design offered as "A or B" counts. (This is narrower than general
+ambiguity; see `DECISIONS.md`.)
 
 ---
 
@@ -167,12 +168,18 @@ you go — see [Reporting to the Story Loop board](#reporting-to-the-story-loop-
      summary and carry on.
 2. **Research** — read-only `Explore` sub-agent for anything non-trivial. Require concrete code
    excerpts with `file:line` refs so you never re-read the files yourself.
+   - **Settled design.** If intake found a `tech-design.md`, the brief carries its Decided items
+     as constraints, not options (see `INTAKE.md`).
    - **Reuse check on the sketch.** For every new type, schema, DTO, or helper the research
      proposes, the brief names the closest existing one (`file:line`) and says why the change
-     extends it or why it needs a new one. A new type that repeats an existing one's fields, or a
-     constructor that copies fields across (`X(a=y.a, b=y.b)`), means the two should be one type.
-     The implementer works from this sketch without re-deriving it, so the research step is where a
-     duplicate gets designed in. Catch it here.
+     extends it or needs a new one. Same fields, same contract: one type. A new type repeating an
+     existing one's fields, or a constructor copying fields across (`X(a=y.a, b=y.b)`), is a
+     duplicate. Same fields, different contract: separate types. Reusing a type or builder also
+     brings its behavior along (filters, validation, defaults), so list what comes along and
+     confirm each piece applies to the new caller. Take conventions from a component's own
+     interfaces (e.g. request data passed as method args), not from what one caller happens to do.
+     The implementer works from this sketch without re-deriving it, so this is where either mistake
+     gets designed in. Catch it here.
    - **UI items: accessibility is part of research, not a later gate.** If the item already has an
      Accessibility section (stories written by `write-user-stories`), the brief carries its criteria
      forward. If it doesn't (review findings, a Linear ticket, an inline list), the research sub-agent
@@ -310,8 +317,9 @@ stops or slows the loop, and never replaces `progress.md` or the decisions doc.
 Once the contract is resolved and the item confirmed, **run the entire loop without further
 check-ins** — including PR creation. Hitting an ambiguity is **not** a reason to stop. Write it
 down, make the best call you can defend, and keep moving. If you find yourself calling one option
-"Recommended," that's proof it's non-blocking — log it and proceed, don't ask. Read `DECISIONS.md`
-for the logging format and the — rare — blocking criteria.
+"Recommended," that's proof it's non-blocking — log it and proceed, don't ask — except for the two
+design calls `DECISIONS.md` makes blocking. Read it for the logging format and the — rare —
+blocking criteria.
 
 **Even a genuinely blocking ambiguity does not halt the session.** Park the affected item (or the
 one piece of it that's stuck), keep working everything else still in scope, and batch the question

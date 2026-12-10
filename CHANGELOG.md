@@ -31,6 +31,39 @@ it does fail the test.
   through the first use case that relies on them. Step 3 flags tests that only re-assert a
   declaration as removal candidates.
 
+## 2026-11-25 — design decisions get made on purpose
+
+A teammate closed and redesigned an agent-built PR to a shared library. The ticket wrote a product
+decision as an implementation detail ("with the same filters as X"), so nobody reviewed the behavior
+it brought along. Research treated matching fields as one type and copied a caller's habit as a
+convention. The loop then decided a public shape on its own, though the ticket offered two options.
+"Simplest" got read as "smallest diff", in the PRD and again in a simplification pass.
+
+### Added
+
+- `write-tech-design` (1.0.0) — a short design step between `write-prd` and `write-user-stories`
+  for backend or cross-repo work: the sibling feature each part mirrors, 2–3 options per decision
+  with what each brings along, a blind adversarial review by a fresh sub-agent, and the user's call
+  on public surfaces. Writes `tech-design.md`.
+
+### Changed
+
+- `story-loop` (1.7.0):
+  - The reuse check cuts both ways: reuse brings filters, validation and defaults along, so
+    research confirms each applies. Same fields, different contract: separate types. Conventions
+    come from interfaces, not callers.
+  - `DECISIONS.md`: a new or changed public shape in a shared or version-pinned library, and an
+    A-or-B design menu in the source, are blocking even with a recommendation.
+  - A `tech-design.md` is settled input: research and implementation follow its Decided items.
+- `review-simplifications` (1.1.0) — merging two modes or contracts behind an optional parameter
+  or mode flag is always tier 2, with "keep them separate" as an option.
+- `enhance-code` — "Parallel types" no longer flags overlapping fields under a different contract.
+- `write-prd` (2.2.0) — every "reuse X" / "same as Y" states the behavior the user gets. Simple
+  means clear contracts and low total complexity, not fewest lines. Points to `write-tech-design`.
+- `write-user-stories` (1.3.0) — stories hand off decisions, not menus (new Design Decisions
+  section in the backend template). Same behavior rule for "reuse" criteria. Reads
+  `tech-design.md` beside the PRD.
+
 ## 2026-11-12 — a11y criteria that hide content from heading navigation
 
 An agent-built time picker passed every a11y criterion and its own review, then a human reviewer
