@@ -20,8 +20,19 @@ nothing needs rebasing.
 ## 1. Review — one sub-agent, one file
 
 Dispatch a sub-agent that invokes `/review-pr <pr-number>` and writes the full review markdown to
-`<work-folder>/reviews/<item-id>-pr<N>.md`. It returns only the finding list (the two grouped
-blocks), not the reasoning behind them.
+`<work-folder>/reviews/<item-id>-pr<N>.md`. It returns the finding list (the two grouped blocks)
+and the merge-readiness rating, not the reasoning behind them.
+
+- **Always the default model.** A cheaper model found 4 of 10 findings where the default found 7 of
+  7, and invented a fact. Cross-PR misses are what a cheaper model loses first.
+- **The brief** is built like every other (`SKILL.md`, "What every brief contains"): the repo's env
+  section and the standing footer, so any test the reviewer runs hits the right database. The body
+  adds the item's consumers from research and, for a lane plan, the plan with its release and pin
+  chain. Facts only: the brief never says a gap is known, deliberate, or another slice's.
+- **Findings that cross slices** are reported with the item that owns them named, at the severity
+  they earn. Never capped as "out of slice".
+- **Merge readiness:** the reviewer rates the PR `can merge`, `gated on <X>`, or `needs fix`. A
+  disclosed dev pin, or an unmerged base PR, is a gate, not a follow-up, however sound the code is.
 
 On the Story Loop board (inside bb), this pass is the `review` phase and the fix sub-agent in step 3
 is `fix`. The gates step 3 re-runs are later rounds of their own phases, not new phases.
@@ -34,24 +45,30 @@ that skill's own defaults:
 - **Do not fix anything.** Review and fix are separate agents so the reviewer never grades work it
   just wrote.
 
-## 2. Decide what to fix
+## 2. Check the evidence, then decide what to fix
+
+**Reject claims with no evidence first.** A finding about runtime behaviour (what a call returns,
+a PR's state, what a test proves) needs the command the reviewer ran or a `file:line` that shows it.
+Check the ones you'd act on. A claim without proof, or one the check disproves, is neither fixed nor
+published; log it as a rejected finding with what the check showed.
 
 | Contract | Fix | Log instead of fixing |
 |---|---|---|
-| `blocking-only` (default) | every finding in the **Blocking** group | the whole Non-Blocking group → decisions doc, one entry covering them, with the review file linked |
+| `blocking-only` (default) | every finding in the **Blocking** group | the whole Non-Blocking group → Open findings in the tracker, with the review file linked |
 | `all-findings` | Blocking group, plus every Non-Blocking finding that is genuinely worth fixing | Non-Blocking findings you judge wrong, cosmetic-to-the-point-of-noise, or belonging to another item |
 
 Three rules that hold under both settings:
 
-- **A finding you disagree with is never silently dropped.** Log a `DECISIONS.md` entry naming the
+- **A finding you disagree with is never silently dropped.** Log a decision naming the
   finding, why you think it's wrong or out of scope, and what you did instead. The reviewer being
   overruled is fine; it being overruled invisibly is not.
-- **A blocking "incomplete coverage" finding gets fixed, not deferred.** Step 9 of the loop already
-  asserted the item met its acceptance criteria — a coverage gap surviving that is a miss in the
+- **A blocking "incomplete coverage" finding gets fixed, not deferred.** The acceptance check
+  already asserted the item met its criteria — a coverage gap surviving that is a miss in the
   work, not a matter of taste. The only exception is a gap that genuinely belongs to a *different*
-  item in the work list; say which one, in the decisions doc.
-- **Findings that are real but belong to another story go to the decisions doc as follow-up**, not
-  into this item. Self-review is not a licence to grow the item.
+  item in the work list; name that item under Open findings.
+- **Findings that are real but belong to another item go under Open findings with that item
+  named**, not into this item. Self-review is not a licence to grow the item. A gate on this PR
+  (a dev pin, an unmerged base) stays on its merge-readiness line until it clears.
 
 ## 3. Fix, then put the fixes through the full gate set
 
@@ -61,19 +78,10 @@ through the same gates as the item's own implementation, not a lighter version o
 
 1. **Fix** — sub-agent, handed the review file path and the explicit list of findings to fix.
 2. **Stage** — `git add`.
-3. **Run loop steps 5–10 over the fix diff**, in the same order and with the same standards:
-   - **Schema gate** (`/review-postgres-schema`) — if the fix diff touches migrations, schema, or
-     queries. Apply findings. Stage.
-   - **Tests** (`/test-coverage`) — new behaviour or changed behaviour in the fixes needs coverage
-     and assertion-quality auditing, same bar as the original. Stage.
-   - **Verify** — an actual run of suite + typecheck + lint, with output. Same 3-round failure rule:
-     fix and re-verify, and after 3 failed rounds log a `DECISIONS.md` entry and park rather than
-     grinding.
-   - **Enhance** (`/enhance-code`) — apply findings. Stage.
-   - **Acceptance check** — the fix diff must not have broken or narrowed the item's acceptance
-     criteria while satisfying the reviewer. Re-check against the criteria, not just against the
-     findings.
-   - **Re-verify** if the enhance or acceptance steps changed code.
+3. **Run the loop's gates and acceptance check (steps 5–6) over the fix diff**, with the same
+   standards. The fixer writes tests for new or changed behaviour; `/test-coverage` audits them.
+   The acceptance check confirms the fixes didn't break or narrow the item's criteria while
+   satisfying the reviewer.
 
    The gates are auto-selected by what the fix diff actually touches, exactly as in the main loop —
    a one-line null-check fix doesn't need the schema gate. Auto-selected means *judged*, not
@@ -96,6 +104,7 @@ reviewer is worse than shipping a PR with a documented open finding on it.
 - **PR description** — the description was written against the pre-review diff, so anything the
   fixes changed has made it stale. Update it in place (`gh pr edit <n> --body-file <tmpfile>`),
   keeping `/create-pr`'s section structure and voice rather than bolting a changelog onto the end:
+  - **Merge readiness** — the line the reviewer rated, updated if the fixes changed it.
   - **What shipped** — the one that matters most. It's written for non-technical stakeholders and
     gets copy-pasted into Slack, so a fix that changed user-visible behaviour, wording, or an
     outcome claim must be reflected here. If the fixes were purely internal, leave it alone —
@@ -108,12 +117,13 @@ reviewer is worse than shipping a PR with a documented open finding on it.
   Rewrite the affected sections as if they'd always read that way. The PR description describes the
   PR's final state, not its history — the comment below is where the review narrative goes.
 - **PR comment** — post one short comment on the PR: findings fixed, findings deliberately not
-  fixed and why, link to the decisions doc, and a note if the description was updated. Don't paste
-  the full review markdown, and don't ask first (per the skill's autonomy rule). This is the record
-  the human reviewer needs to know what the self-review already caught.
-- **Decisions doc** — the entries from step 2.
-- **Timing** — review and its fixes belong to the item's existing row. Don't close the row at PR
-  creation when self-review is on; close it once the fixes are pushed. Don't open a second row.
+  fixed and why, findings rejected for lack of evidence, link to the tracker issue, and a note if
+  the description was updated. Don't paste the full review markdown, and don't ask first (per the
+  skill's autonomy rule). This is the record the human reviewer needs to know what the self-review
+  already caught.
+- **Tracker** — the entries from step 2, through the item's close (`DECISIONS.md`).
+- **Timing** — the review and its fixes get phase rows under the item (`TIMING.md`). The item row
+  closes when CI is green, not at PR creation.
 - **`progress.md`** (multi-item runs) — note the round count and outcome per item, e.g.
   `Story 3 — PR #512 — self-review: 2 blocking fixed, 1 non-blocking deferred (D7)`.
 

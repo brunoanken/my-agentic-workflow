@@ -6,8 +6,8 @@ Intake's only job is to produce that list from whatever was handed to you, and t
 
 ## The work folder
 
-One folder per body of work. Everything lives there: the source doc (or derived stories), the
-decisions doc, the timing log, `progress.md`.
+One folder per body of work. Everything local lives there: the source doc (or derived stories),
+briefs, reviews, the timing log, `progress.md`. Decisions go to the tracker (`DECISIONS.md`).
 
 - Source doc exists on disk → its folder. `docs/2026_07_25_ledger/user-stories.md` →
   `docs/2026_07_25_ledger/`.
@@ -46,7 +46,31 @@ Tickets often say "other fields don't change" or "existing fields stay the same.
 existing response object is backward-compatible unless a consumer validates strictly (a strict
 schema, a closed enum, an exact-keys check); confirm which by reading the consumer. When the new
 work needs a shape that's an existing one plus a field under the same contract, extend the
-existing type instead of adding a parallel one beside it. Record the call in the decisions doc.
+existing type instead of adding a parallel one beside it. Record the call as a decision.
+
+## Lane plan — the source sets slices, repos and bases
+
+The Delivery Plan section of a `write-user-stories` doc, or a doc in the same shape. Use this
+branch whenever the run spans several repos or several PRs with a set merge order.
+
+1. **Take the slices as the items.** Each slice declares its story, repo, base branch, depends-on,
+   and consumers. A slice missing one of these is a gap in the plan: log it, and fill it from the
+   stories if they settle it.
+2. **Derive, don't judge.** From those fields:
+   - **Order** — depends-on first, then by mergeability (`SKILL.md`, Step 3). Where the plan gives
+     a merge order, follow it unless depends-on contradicts it; log the contradiction.
+   - **Parallelism** — slices in different repos with no depends-on between them may run at once.
+     Within one repo, one writer at a time.
+   - **Pre-flight list** — every depends-on that isn't another slice in this run: a release, an
+     input file, an upstream PR, a human decision. Step 2 checks each one.
+   - **Short path** — a slice that only moves a pin or only changes a schema/proto and its
+     generated code.
+3. **Carry the plan forward.** Each slice's consumers go into its research brief, and the plan's
+   release and pin chain into every review brief and the lane check.
+4. **Check real repo state**, as in Branch A step 2. An open PR that already implements a slice
+   makes that slice a resume, not a fresh start.
+
+Scope from the invoking text still applies: "lane A only" takes the plan's lane A slices.
 
 ## Branch A — the source already enumerates items
 
@@ -56,8 +80,7 @@ sub-issues.
 1. **Normalize** into an ordered list: id, title, acceptance criteria, dependencies, and the
    tracker issue it maps to, if any — an epic's sub-issue, a task list's ticket, or the PR's linked
    issue for review findings. The loop moves that issue to in-progress when the item starts.
-   Preserve the source's own ordering and ids — the loop writes status back into the source doc
-   later, so the ids must match.
+   Preserve the source's own ordering and ids, so tracker updates and PRs name the same items.
 2. **Check real repo state**, not the status column: `git log`, `gh pr list --state open`,
    `git branch -a`. A doc that says "Story 3: Not started" while an open PR implements it is a
    conflict, not a starting point. Status columns go stale; the repo does not.
@@ -82,8 +105,8 @@ non-blocking by default, log it, keep moving.
    forward. For a genuinely small source (one Linear ticket, one bug), a short inline list in the
    work folder is enough; don't ceremony it up.
 3. **Write the list to disk** in the work folder. The derived doc *becomes* the source doc: the loop
-   updates its status column, and the decisions doc and timing log sit beside it. If the source was
-   a tracker issue, every derived item carries it as its tracker issue.
+   updates its status column, and the timing log sits beside it. If the source was a tracker issue,
+   every derived item carries it as its tracker issue.
 4. **Post the list, then go — do not wait for sign-off.** State it compactly in one message (item
    titles, one line each, plus anything you deliberately excluded and why) so it's visible and
    correctable, and immediately continue into implementation in the same turn. This is a decision
@@ -120,8 +143,8 @@ Then find every frontend site that touches the changed surface, and split the wo
 - **Cleanup** — dead frontend code for removed backend surface.
 
 Flag anything that is a **backend gap** rather than frontend work (the frontend can't build X
-because the endpoint doesn't return Y) — that goes to the decisions doc as follow-up, not into a
-story you'll fail to complete.
+because the endpoint doesn't return Y) — that's an open question for the tracker (`DECISIONS.md`),
+not a story you'll fail to complete.
 
 **Optional fan-out:** if the impact surface is large — a big PR against a large frontend, where
 missing a call site means shipping a break — dispatch parallel read-only `Explore` sub-agents, one
@@ -136,6 +159,6 @@ each.
 ## What intake does not do
 
 - It doesn't implement anything.
-- It doesn't expand the list beyond the source's intent. Adjacent work you discover goes in the
-  decisions doc as a candidate follow-up story — see `DECISIONS.md`.
+- It doesn't expand the list beyond the source's intent. Adjacent work you discover is logged as a
+  candidate follow-up story — see `DECISIONS.md`.
 - It doesn't narrow the list to dodge hard items.

@@ -8,32 +8,54 @@ Read the repo's `CLAUDE.md` for its domain posture before deciding anything — 
 explicit tiebreaker (e.g. "always prefer correctness, even if it grows scope or adds client-side
 work"). Where one exists, it settles most of these calls for you.
 
-## The doc
+## Where decisions live
 
-One running doc per body of work, in the work folder:
-`<work-folder>/decisions-and-open-questions.md`.
+**The tracker issue is the home.** It's where the human looks, so the run's state goes there. The
+local doc is optional scratch, not the deliverable.
 
-If it doesn't exist yet, create it. Never silently skip logging because there's no doc.
+**The issue's "Factory status" section** — at the end of the issue description, so it always shows
+the current state. Replace the whole section on each update; never append to it. Edit with a patch
+on that section only (Linear: `save_issue` with `patch`); never rewrite the issue's own spec text.
+It holds, in this order:
 
-**Append entries — never rewrite or delete prior ones.** Use this shape:
+1. **Merge readiness** — one line per PR: `can merge`, `gated on <X>`, or `needs fix`.
+2. **Needs your decision** — visible, never collapsed. Each item: the question, its options with
+   their trade-offs, your recommendation, and which items it blocks, if any.
+3. **Decisions made without you** — collapsible. Each: what was decided, why, and how to override
+   it (what changes, which PR).
+4. **Open findings** — collapsible. Review and lane-check findings left open, each with its owning
+   item and PR.
 
-```markdown
-### D<N> — <short title>
-- **Date:** <UTC date>  **Status:** Decided autonomously | Open — non-blocking | Open — BLOCKING | Resolved <date>
-- **Context:** what I was doing and what surfaced. Include `file:line` refs.
-- **Why it's ambiguous:** what the source doc/code doesn't settle.
-- **Options:** each with its correctness/robustness/risk trade-off — including the ones I rejected.
-- **Decision & rationale:** what I did and why. (For Open items: my recommendation.)
-- **Blast radius / how to reverse:** what changes if you overrule me later.
-- **Follow-up:** new story, remediation, or "none".
-```
+Collapsible: Linear `>>> Title` … `>>>` on its own line; GitHub `<details><summary>Title</summary>`.
 
-Write for a reader who wasn't in the session — enough context and insight to decide without
-re-deriving anything. **This doc is a deliverable, not a scratchpad.**
+**Elsewhere:**
+
+- **One tracker comment per finished item**: its PR, merge readiness, and what it decided. The
+  comments are the history; the section is the current state.
+- **The PR** carries its own decisions and findings: the Decisions section of its body, and the
+  self-review comment (`REVIEW.md`).
+- **No @mentions** anywhere. Inside bb, a push notification reaches the human instead.
+- **No tracker issue** (a bare idea, a personal repo): the local doc
+  `<work-folder>/decisions-and-open-questions.md` becomes the home, with the same sections.
+
+**Publish only verified facts.** A claim reaches the tracker only with its command or `file:line`
+behind it (`SKILL.md`, "What you write down must be true"). A correction updates the section in
+place; the comment for the item it changes says what was corrected.
+
+Each decision, wherever it's written, answers:
+
+- **Context** — what I was doing and what surfaced, with `file:line` refs.
+- **Why it's ambiguous** — what the source and the code don't settle.
+- **Options** — each with its correctness, robustness and risk trade-off, rejected ones included.
+- **Decision** — what I did and why. For an open item: my recommendation.
+- **How to reverse** — what changes if you overrule me later.
+- **Follow-up** — a new story, a remediation, or "none".
+
+Write for a reader who wasn't in the session — enough to decide without re-deriving anything.
 
 Inside bb with the Story Loop board, each entry also gets a one-line `bb loop note` — decision,
 `question` or `blocker` — and a parked item is marked `parked` on the board. See `SKILL.md`'s
-"Reporting to the Story Loop board". The board mirrors this doc; it never replaces it.
+"Reporting to the Story Loop board". The board mirrors the tracker; it never replaces it.
 
 ## Non-blocking — the default, and the overwhelming majority
 
@@ -46,7 +68,10 @@ improvements, and anything where a sane default exists.
 - Do **not** narrow the work to dodge the ambiguity — pick the most correct option, document it,
   move on.
 - Additional work you discover but shouldn't absorb (belongs to another story, or *is* its own
-  story) goes in the same doc with enough detail to become a story later — then keep going.
+  story) goes under Open findings with enough detail to become a story later — then keep going.
+- **A gap between stories is an open question**, even when this item's own acceptance criteria
+  pass: a later story needs something this item's contract can't give (a stale-save check, a
+  field, an error it can tell apart). Put it under Needs your decision, naming both stories.
 
 "This would be a bigger change" and "the client would need updating" are **never** reasons to stop.
 
@@ -55,9 +80,9 @@ non-blocking** — except for the two design calls under "Truly blocking". A cal
 under this section with that recommendation applied, and move on. Don't draft a question for
 something you've already resolved in your own reasoning.
 
-**"Surface as an open question" means write it here, not interrupt.** Task-level instructions
+**"Surface as an open question" means write it down, not interrupt.** Task-level instructions
 sometimes ask you to "surface," "flag," or "call out" a tradeoff rather than decide it silently.
-Read that as pointing at this doc: log the entry, pick your recommendation, keep going. It is not
+Read that as pointing at the tracker: log the entry, pick your recommendation, keep going. It is not
 an instruction to open a live question back to the user. The three-part test below is the only
 thing that justifies an actual interrupt — an inline phrase asking you to "surface" something does
 not relax that bar on its own.
@@ -90,7 +115,8 @@ a conflicting in-flight PR from the same epic, and an environment hazard that wo
 Blocking means this **one item, or this one piece of an item**, can't proceed — it does not mean
 the session stops. Keep working everything else that's independent of the answer.
 
-1. Log the entry with **Status: Open — BLOCKING** and a clear recommendation.
+1. Put it under Needs your decision, marked as blocking its item, with a clear recommendation.
+   Notify the human (inside bb, a push notification).
 2. **Stop the clock on the blocked item only** — if timing is on, fill in Finish + Duration on that
    item's current row (see `TIMING.md`). Time spent waiting is not billable, but other items keep
    their own clocks running normally.
@@ -109,13 +135,13 @@ the session stops. Keep working everything else that's independent of the answer
 ### On resume
 
 - Add a **new row** to the timing log with a fresh start time. Don't reopen the old row.
-- Update the entry to **Status: Resolved \<date\>** with the answer received.
+- Move the entry from Needs your decision to Decisions made without you, recording the answer.
 - Continue the loop from where you left off — through to PR, or until truly blocked again.
 
 ## End of session
 
-Close every session with a short summary of what went into this doc: decisions made autonomously
-(so they can be overruled), open non-blocking questions, and follow-up work logged. Link the doc.
+Close every session with a short summary of what went into the tracker: decisions made
+autonomously (so they can be overruled), open questions, and follow-up work logged. Link the issue.
 Do this whether or not you were ever blocked.
 
 The intent of the loop is autonomous work with accurate time tracking. Blocking on something small
