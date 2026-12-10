@@ -1,9 +1,9 @@
 ---
 name: write-user-stories
-description: Transform a PRD into sequenced, implementation-ready user stories with test specifications. Use this skill after write-prd has produced a PRD (and write-tech-design, when there is one) and you need actionable stories before implementation.
+description: Transform a PRD into sequenced, implementation-ready user stories with test specifications, plus a delivery plan (slices, repos, bases, dependencies, merge order) when the work spans several PRs or repos. Use this skill after write-prd has produced a PRD (and write-tech-design, when there is one) and you need actionable stories before implementation.
 metadata:
   author: Bruno Zaninello
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Write User Stories
@@ -93,7 +93,30 @@ Every requirement in the source PRD must be covered by at least one story.
 
 Add a **Traceability Matrix** at the end of the document mapping PRD requirements to stories. Flag any requirements that couldn't be mapped — these become open questions.
 
-### Step 7: Review with User
+### Step 7: Write the Delivery Plan
+
+Write one when the stories ship as more than one PR per story or span more than one repo. Skip it
+when each story is one PR in one repo, merged in story order. `story-loop` reads it as a lane plan:
+its scope, order and preconditions come from here.
+
+1. **Slice each story into PRs.** One concern per PR, about 300 changed lines (generated code and
+   lockfiles excluded), and each passes CI on its own. A change that only moves a dependency pin, or
+   only a schema/proto and its generated code, is its own slice.
+2. **For each slice, state:**
+   - **Repo** and **base** — the trunk, or the slice it stacks on.
+   - **Depends on**, by kind: `code` (another slice), `release` ("the release that contains 1-1"),
+     `input` (a file path), `decision` (an open question).
+   - **Consumers** — what later slices or stories need from it, quoted from their criteria or the
+     tech design's Contracts section. A stale-save check another story's test relies on belongs here.
+3. **Order by mergeability.** Within a repo, slices that build on the dependency versions already
+   pinned come first; a slice that pins a pre-release build goes after them.
+4. **Add the lane facts** below the table: the release and pin chain, the merge order, deploy
+   windows, and the preconditions a run checks before it starts.
+
+Never write a future release number. Name it by the PR it contains; the number is decided at
+merge time.
+
+### Step 8: Review with User
 
 Present the draft. Iterate on feedback until the user approves.
 
@@ -126,6 +149,22 @@ Create the file at `docs/YYYY_MM_DD_feature_name/user-stories.md` using the same
 | [requirement from PRD] | Story 1, Story 3 |
 | [requirement from PRD] | Story 2 |
 
+## Delivery Plan
+
+[Only when stories ship as several PRs or span repos — see Step 7]
+
+| Slice | Story | Repo | Base | Depends on | Consumers |
+|-------|-------|------|------|------------|-----------|
+| 1-1 | Story 1 | contracts | `main` | — | 2-2: the new RPC; Story 4: an error for a stale save |
+| 2-1 | Story 2 | service | `main` | — | 2-3 |
+| 2-2 | Story 2 | service | 2-1 | release: the release that contains 1-1 (dev build until then) | 2-3 |
+| 2-3 | Story 2 | service | 2-2 | code: 2-2; input: `inputs/mapping.csv`; decision: OQ2 | Story 4 |
+
+- **Release and pin chain:** [which slice publishes a release; which slices pin its dev build, and when each swaps to the release]
+- **Merge order:** [the order, and the rebase each squash merge forces on the slice above it]
+- **Deploy windows:** [constraints such as "a migration deploys before the code that reads it", or "merge outside business hours"]
+- **Preconditions:** [what must hold before a run starts: inputs present, upstream PRs merged, decisions answered]
+
 ## Open Questions
 
 [Any requirements that couldn't be mapped to stories, or new questions that emerged during story writing]
@@ -151,4 +190,4 @@ The final deliverable is a single markdown file:
 docs/YYYY_MM_DD_feature_name/user-stories.md
 ```
 
-This document is the input for implementation — each story can be worked on sequentially.
+This document is the input for implementation — each story can be worked on sequentially, and its Delivery Plan, when there is one, is the lane plan `story-loop` runs from.

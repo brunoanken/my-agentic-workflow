@@ -1,9 +1,9 @@
 ---
 name: write-tech-design
-description: Turn a PRD into a short technical design that settles the decisions implementation would otherwise make on its own — public shapes, which existing feature each part mirrors, and what reuse brings along. Use after write-prd and before write-user-stories for backend or cross-repo work, when a feature adds or changes a public type, factory, client method, endpoint, or exported function, or when asked for a tech design or design doc.
+description: Turn a PRD into a short technical design that settles the decisions implementation would otherwise make on its own — public shapes, which existing feature each part mirrors, what reuse brings along, and the contracts between stories. Use after write-prd and before write-user-stories for backend or cross-repo work, when a feature adds or changes a public type, factory, client method, endpoint, or exported function, or when asked for a tech design or design doc.
 metadata:
   author: Bruno Zaninello
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Write Tech Design
@@ -46,7 +46,22 @@ anything beyond a couple of files. For each sibling, note the conventions its in
 - which types are public or exported, and who imports them
 - how the last new mode or variant was added: its own class, or a flag on an existing one
 
-### Step 3: Draft options
+### Step 3: Name the contracts between parts
+
+Wherever one part produces what another consumes (an RPC, a message, a table another service reads,
+a package version another repo pins), write the contract down. Later stories get built against it,
+often by someone who never sees the producer's PR.
+
+- **Producer and consumer** — which part provides it, which part relies on it.
+- **Shape** — the fields, and which are optional.
+- **Semantics the consumer relies on** — errors it must tell apart, what happens on a stale or
+  concurrent write, ordering, empty versus missing.
+- **How it ships** — the release that contains it, and who pins what until then.
+
+A consumer need the producer's shape can't meet (a two-tab save the API can't detect) is a decision
+for Step 4, not a detail to leave to the stories.
+
+### Step 4: Draft options
 
 Two or three options per decision. Each one states:
 
@@ -58,7 +73,7 @@ Two or three options per decision. Each one states:
 
 Write your recommendation down separately, outside the options.
 
-### Step 4: Adversarial review
+### Step 5: Adversarial review
 
 Dispatch a fresh sub-agent (the `Agent` tool, `general-purpose`) with the code pointers and the
 options, **not** your recommendation or your reasoning for it — the review only works blind. Brief
@@ -69,7 +84,7 @@ Read-only; no edits.
 Fold the findings back in: fix an option, drop it, or add the cost to it. If the review sinks your
 recommendation, change the recommendation.
 
-### Step 5: Decide with the user
+### Step 6: Decide with the user
 
 - **Public-surface choices are the user's.** A new or changed DTO, factory, client method, endpoint,
   or exported function, or anything another repo imports. Present the options with their costs and
@@ -78,7 +93,7 @@ recommendation, change the recommendation.
 
 Ask the public-surface questions together in one `AskUserQuestion` call.
 
-### Step 6: Write the doc
+### Step 7: Write the doc
 
 Create `docs/YYYY_MM_DD_feature_name/tech-design.md`, using the PRD's date and feature name:
 
@@ -98,15 +113,23 @@ Create `docs/YYYY_MM_DD_feature_name/tech-design.md`, using the PRD's date and f
 - [Option B] — one line on why
 - [Option C] — one line on why
 
+## Contracts
+
+### C1 — [producer] → [consumer]: [what]
+**Shape:** [fields; which are optional]
+**Consumer relies on:** [errors it tells apart, stale or concurrent writes, ordering, empty vs missing]
+**Ships in:** the release that contains [PR or story]; [who pins a dev build until then]
+
 ## Left open
 
 ### O1 — [choice]
 **Constraints:** what any solution must meet. The implementer picks within them.
 ```
 
-Omit "Left open" when nothing is. Never write "A or B" under Decided.
+Omit "Left open" when nothing is, and "Contracts" when no part feeds another. Never write "A or B"
+under Decided.
 
-### Step 7: Review with the user
+### Step 8: Review with the user
 
 Present the draft and iterate until it's approved. Next step: `write-user-stories`, invoked via the
-Skill tool, which reads this doc beside the PRD.
+Skill tool, which reads this doc beside the PRD and cites its contracts as each slice's consumers.
