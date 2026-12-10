@@ -30,10 +30,10 @@ Collapsible: Linear `>>> Title` … `>>>` on its own line; GitHub `<details><sum
 
 **Elsewhere:**
 
-- **One tracker comment per finished item**: its PR, merge readiness, and what it decided. The
-  comments are the history; the section is the current state.
-- **The PR** carries its own decisions and findings: the Decisions section of its body, and the
-  self-review comment (`REVIEW.md`).
+- **One tracker comment per finished item**: its PR, merge readiness, what it decided, and the
+  self-review outcome (`REVIEW.md`). The comments are the history; the section is the current state.
+- **Never a PR comment.** The PR body keeps its merge-readiness line and the code tradeoffs a
+  reviewer needs; the run's decisions and findings live in the tracker.
 - **No @mentions** anywhere. Inside bb, a push notification reaches the human instead.
 - **No tracker issue** (a bare idea, a personal repo): the local doc
   `<work-folder>/decisions-and-open-questions.md` becomes the home, with the same sections.

@@ -3,7 +3,7 @@ name: story-loop
 description: Run an autonomous implementation loop over a source of work — a lane plan, a user-stories doc, a PRD, a Linear issue, PR review findings, or a backend PR whose frontend impact must be derived. Resolves a run contract up front (scope, git policy, time tracking, PR self-review, autonomy), checks preconditions, normalizes the source into an ordered work list, then drives research → implement → quality gates → verify → commit → PR → self-review-and-fix → CI per item via sub-agents, publishing decisions and open questions to the tracker as it goes. Use when asked to work through stories autonomously, run the story loop or a factory run, or implement a doc end to end.
 metadata:
   author: Bruno Zaninello
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Story Loop
@@ -270,8 +270,8 @@ included.
    - `same-branch`: push; the existing PR updates itself.
    - `stage-only` / `none`: nothing.
 
-   **Do not ask questions during this phase.** Make reasonable calls and proceed — including
-   whether to post a PR comment.
+   **Do not ask questions during this phase.** Make reasonable calls and proceed. **Never comment
+   on the PR**, in this step or any other: what a comment would say goes to the tracker (step 12).
 10. **Self-review the PR** *(only if the contract set PR self-review on)* — sub-agent invokes
     `/review-pr` against the PR just created, writing the review to the work folder. Don't wait for
     CI to start it. Fix the Blocking group (`blocking-only`) or blocking plus worthwhile
@@ -280,8 +280,8 @@ included.
 
     **The fix diff goes through steps 5–6 again**, auto-selected by what the fixes touch, at the
     same bar as the original implementation. Then commit and push, **update the PR description
-    where the fixes made it stale** (especially "What shipped" and the merge-readiness line), and
-    post a short comment on what was fixed and what wasn't. Cap: two rounds per item. Read
+    where the fixes made it stale** (especially "What shipped" and the merge-readiness line). What
+    was fixed and what wasn't goes in the item's tracker comment. Cap: two rounds per item. Read
     `REVIEW.md` for the fix/defer rules, the evidence check, the round cap, and the `/review-pr`
     overrides.
 
@@ -297,9 +297,9 @@ included.
     - The next item may start while CI runs. If a fix lands here later, rebase the items stacked on
       this branch.
 12. **Close the item** — fill in the timing row; publish the item to the tracker per `DECISIONS.md`
-    (replace the Factory status section, post one comment for the finished item); if this is a
-    multi-item run, update `progress.md` in the work folder (resolved run contract, items done, item
-    in flight, items remaining) so a fresh session can resume without re-deriving anything.
+    (replace the Factory status section, post one tracker comment for the finished item); if this
+    is a multi-item run, update `progress.md` in the work folder (resolved run contract, items done,
+    item in flight, items remaining) so a fresh session can resume without re-deriving anything.
 
 Then move to the next item, or stop if scope was a single item.
 
@@ -448,8 +448,8 @@ forward unchecked is how false facts reach people.
 Always close with a short summary: decisions made autonomously (so they can be overruled), open
 non-blocking questions, **any batched blocking questions from parked items**, follow-up work
 logged, each PR's merge readiness, and a link to the tracker issue. Do this whether or not you were
-ever blocked, and whether or not the run completed. Don't ask permission to post updates or
-comments — just do it. Inside bb, close the board's run as part of it (`bb loop finish`, see
+ever blocked, and whether or not the run completed. Don't ask permission to update the tracker —
+just do it. Never comment on PRs. Inside bb, close the board's run as part of it (`bb loop finish`, see
 [Reporting to the Story Loop board](#reporting-to-the-story-loop-board)).
 
 ## References

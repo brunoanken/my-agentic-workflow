@@ -17,6 +17,19 @@ Entries are grouped by date, and each line names the skill it touches.
 
 ---
 
+## 2026-12-10 — story-loop stops commenting on PRs
+
+`story-loop` posted a self-review comment on every PR, and the PRs got noisy for their human
+reviewers. The tracker issue already holds the run's state, so the comments moved there.
+
+### Changed
+
+- `story-loop` (2.1.0) — never comments on a PR. What the self-review comment said (fixed, not
+  fixed, rejected for lack of evidence) goes in the item's tracker comment. The PR body still
+  updates in place.
+- `create-pr` (1.2.0) — loop mode never comments, and keeps the run's decision log out of the PR
+  body: "Decisions & tradeoffs" holds only what a code reviewer needs.
+
 ## 2026-12-10 — factory runs 1 and 2: plans, proof and the tracker
 
 Two autonomous `story-loop` runs over a multi-repo lane each got an independent review. Both shipped

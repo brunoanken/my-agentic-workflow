@@ -9,7 +9,7 @@ description: >-
   request, or draft a PR description.
 metadata:
   author: Bruno Zaninello
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 ## Loop mode
@@ -22,11 +22,11 @@ When the caller says **loop mode** (story-loop does), run without a human:
 - **Routing** — Linear-backed when the caller names a tracker issue, personal otherwise. Use the
   issue it names; never infer one from the branch name alone.
 - **Read the tracker** for the issue's asks and discussion, as Step 3 does.
-- **Body** — the workflow's template with two additions: a `**Merge readiness:** …` line at the
-  very top, and the run's decisions for this PR in "Decisions & tradeoffs", each with how to
-  override it. Keep the repo's PR template checklist (Step 4). When the PR is one of several for
+- **Body** — the workflow's template plus a `**Merge readiness:** …` line at the very top. "Decisions
+  & tradeoffs" keeps only what a code reviewer needs; the run's decision log lives in the tracker.
+  Keep the repo's PR template checklist (Step 4). When the PR is one of several for
   the issue, write `Part of <ID>` instead of `Closes <ID>`, so the first merge doesn't close it.
-- **Return** the PR URL and number. No Slack snippet.
+- **Return** the PR URL and number. No Slack snippet, and never a PR comment.
 
 Everything else (draft only, never merge, no uncommitted docs referenced) holds in loop mode too.
 

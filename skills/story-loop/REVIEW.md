@@ -41,7 +41,8 @@ Two overrides on `/review-pr` that the sub-agent must be told explicitly, becaus
 that skill's own defaults:
 
 - **Do not post anything to GitHub, and do not ask whether to post.** `/review-pr` ends by asking;
-  here it stops at the markdown. Posting, if any, is step 4 below and the orchestrator owns it.
+  here it stops at the markdown. Nothing from the review goes to the PR; step 4 records it in the
+  tracker.
 - **Do not fix anything.** Review and fix are separate agents so the reviewer never grades work it
   just wrote.
 
@@ -115,13 +116,11 @@ reviewer is worse than shipping a PR with a documented open finding on it.
     overruled and why.
 
   Rewrite the affected sections as if they'd always read that way. The PR description describes the
-  PR's final state, not its history — the comment below is where the review narrative goes.
-- **PR comment** — post one short comment on the PR: findings fixed, findings deliberately not
-  fixed and why, findings rejected for lack of evidence, link to the tracker issue, and a note if
-  the description was updated. Don't paste the full review markdown, and don't ask first (per the
-  skill's autonomy rule). This is the record the human reviewer needs to know what the self-review
-  already caught.
-- **Tracker** — the entries from step 2, through the item's close (`DECISIONS.md`).
+  PR's final state, not its history. The review narrative goes to the tracker.
+- **No PR comment.** Comments on the PR are noise for its human reviewers.
+- **Tracker** — at the item's close (`DECISIONS.md`): the item's tracker comment says which
+  findings were fixed, which weren't and why, and which were rejected for lack of evidence, with
+  the review file linked. Open ones go under Open findings. Don't paste the full review markdown.
 - **Timing** — the review and its fixes get phase rows under the item (`TIMING.md`). The item row
   closes when CI is green, not at PR creation.
 - **`progress.md`** (multi-item runs) — note the round count and outcome per item, e.g.
@@ -129,6 +128,6 @@ reviewer is worse than shipping a PR with a documented open finding on it.
 
 ## Autonomy
 
-This whole step is silent. It never asks — not about which findings to fix, not about posting the
-comment, not about whether a disagreement with the reviewer is worth raising. Write it down and keep
+This whole step is silent. It never asks — not about which findings to fix, not about updating the
+tracker, not about whether a disagreement with the reviewer is worth raising. Write it down and keep
 moving.
