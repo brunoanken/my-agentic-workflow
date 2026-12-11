@@ -3,7 +3,7 @@ name: story-loop
 description: Run an autonomous implementation loop over a source of work — a lane plan, a user-stories doc, a PRD, a Linear issue, PR review findings, or a backend PR whose frontend impact must be derived. Resolves a run contract up front (scope, git policy, time tracking, PR self-review, autonomy), checks preconditions, normalizes the source into an ordered work list, then drives research → implement → quality gates → verify → commit → PR → self-review-and-fix → CI per item via sub-agents, publishing decisions and open questions to the tracker as it goes. Use when asked to work through stories autonomously, run the story loop or a factory run, or implement a doc end to end.
 metadata:
   author: Bruno Zaninello
-  version: "2.1.0"
+  version: "2.2.0"
 ---
 
 # Story Loop
@@ -224,6 +224,14 @@ included.
      interfaces (e.g. request data passed as method args), not from what one caller happens to do.
      The implementer works from this sketch without re-deriving it, so this is where either mistake
      gets designed in. Catch it here.
+   - **Precedent check on the approach.** For each pattern the sketch adds that the repo doesn't
+     use anywhere (a lock, an isolation level, an exception class, a status-code mapping, a retry,
+     a dependency), the brief shows how the closest existing code handles the same situation
+     (`file:line`, or the grep that found nothing) and which acceptance criterion that handling
+     fails. When the existing handling keeps the criterion's intent and only an extra the codebase
+     never provides is missing (a specific error code, failing fast instead of waiting), the sketch
+     uses the existing handling and logs the gap per `DECISIONS.md`. Among options that meet the
+     criteria, the simplest wins; the more complex one carries the burden of proof.
    - **Consumers.** What downstream stories or tickets need from this item, quoted from them (a
      later story's test that this item's contract must make passable). A need this item can't meet
      is a gap between stories: log it per `DECISIONS.md`, even when this item's own criteria pass.
@@ -238,7 +246,9 @@ included.
      the implementer reuses them instead of rebuilding them. Treat the derived criteria as part of
      the item's acceptance criteria from here on.
 3. **Implement** — `general-purpose` sub-agent, handed the research brief directly. It writes the
-   tests in the story's Test Plan along with the code, and runs them.
+   tests in the story's Test Plan along with the code, and runs them. Code comments explain the
+   why, never the what, and every claim in one must be true of the code as written. The research's
+   rationale isn't comment material.
 4. **Stage** — `git add`.
 5. **Gates** — one sub-agent runs them in order, over the staged diff:
    - **Schema** *(only if the diff touches migrations, schema, or queries)* — `/review-postgres-schema`.
@@ -382,6 +392,8 @@ way every time, so no brief type goes out without one.
 known follow-up" is a verdict that tells the reader what to conclude. Never write "known follow-up",
 "not a gap", "met by <other slice>", "out of slice at most", or a cause you haven't shown ("the
 failure is in this diff"). A brief that pre-excuses a problem gets it rated lower or never raised.
+A research brief asks the question and never proposes an answer ("Orchestrator's leaning: X"): the
+child anchors on it and designs around it.
 
 ## Reporting to the Story Loop board
 

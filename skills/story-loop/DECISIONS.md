@@ -69,6 +69,11 @@ improvements, and anything where a sane default exists.
   move on.
 - Additional work you discover but shouldn't absorb (belongs to another story, or *is* its own
   story) goes under Open findings with enough detail to become a story later — then keep going.
+- **A first-of-its-kind pattern is never the default.** When a criterion can only be met fully by
+  a pattern the repo doesn't use anywhere (a lock, an isolation level, a new status-code mapping, a
+  new dependency), and the source or tech design doesn't ask for it by name, build with the
+  codebase's existing handling. Put the unmet part under Needs your decision, with the new pattern
+  as the option and what it costs.
 - **A gap between stories is an open question**, even when this item's own acceptance criteria
   pass: a later story needs something this item's contract can't give (a stale-save check, a
   field, an error it can tell apart). Put it under Needs your decision, naming both stories.

@@ -68,19 +68,19 @@ What is explicitly NOT part of this story. Be specific about adjacent functional
 Follow the test plan structure defined in the main SKILL.md:
 - **Required setup** — State/data/fixtures that must exist
 - **Test scenarios** — Name, preconditions, actions, expected assertions (exact status codes, response bodies, state changes)
-- **Edge cases** — Boundary values, null handling, concurrent requests
+- **Edge cases** — Boundary values, null handling; concurrent requests only when section 11 applies
 - **What NOT to test** — Explicitly scoped out
 
 ## Optional Sections
 
-Include these only when they apply to this specific story. Omit entirely if not applicable.
+Include these only when they apply to this specific story. Omit entirely if not applicable. They carry context the implementer can't find alone, not implementation: an empty section is better than a filled-in guess.
 
 ### 7. Design Decisions
-Each technical choice the story depends on: a new type, a public signature, where request data travels. Write each one in one of two forms, never "A or B":
+Each technical choice with consequences beyond the story: a new type, a public signature, where request data travels, a contract another story relies on. Internal structure (helper placement, private names, exception classes) stays out; the implementer follows the repo's patterns. Write each one in one of two forms, never "A or B":
 
 ```markdown
 - **Decided:** Credit memos get their own `CreditMemoInput` instead of reusing `InvoiceInput`, because they validate differently (`tech-design.md` D1).
-- **Implementer's call:** Where the vendor-balance helper lives. Constraints: no new public export; follows the existing service layout.
+- **Implementer's call:** The request field name for the memo's reason. Constraint: matches the naming in `InvoiceInput`.
 ```
 
 ### 8. API Contract
@@ -113,10 +113,10 @@ New or modified tables, columns, constraints, indexes, and migrations. Specify c
 Expected throughput, latency bounds, resource limits, or query performance targets.
 
 ### 11. Idempotency & Concurrency
-How concurrent requests are handled, retry safety, optimistic locking, or race condition prevention.
+Include only when the PRD or tech design asks for concurrency or retry behavior, or when the codebase's existing handling would corrupt data. State the invariant ("two saves never leave a mixed list") and what in the codebase already guarantees it (a constraint, a transaction), with `file:line`. Don't prescribe a mechanism, or a status code the codebase doesn't already return for the same situation.
 
 ### 12. Edge Cases
-Boundary values, null handling, race conditions, or unusual input combinations that the implementation must handle correctly.
+Boundary values, null handling, or unusual input combinations the PRD requires and the codebase's existing handling doesn't already cover.
 
 ### 13. Migration & Rollback
 How to apply and revert data or schema changes safely. Include ordering constraints if multiple migrations are involved.

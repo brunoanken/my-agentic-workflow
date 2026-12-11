@@ -85,7 +85,7 @@ Include these only when they apply to this specific story. Omit entirely if not 
 - **New components to create** — Components that need to be built for this story
 
 ### 10. Edge Cases
-Unusual user behaviors, boundary inputs, concurrent actions, or race conditions that the implementation should handle.
+Unusual user behaviors or boundary inputs the PRD requires and the app's existing handling doesn't already cover. Concurrent actions and race conditions belong here only when the PRD asks for them.
 
 ### 11. Requirement Traceability
 Which specific requirements from the source requirements document this story fulfills. Use the same labels/identifiers used in the requirements doc.

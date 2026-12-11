@@ -98,6 +98,8 @@ as-is rather than re-deriving them. Only in scope when the diff touches web UI.
 - **Unused surface**: Parameters, config options, feature flags, enum values, schema fields nothing reads
 - **Defensive code for impossible states**: Validating inputs already guaranteed by the caller, gate, or schema layer
 - **Noise**: Over-broad try/except, logging nobody will read, comments that explain the what instead of the why (comment the why, never the what: business rules, easy-to-miss dependencies, API quirks), and large comment blocks that should be small comments next to the code they describe
+- **Untrue comments**: Check each new comment's claim against the code it describes. A comment that's wrong (it claims an ordering, a guarantee, or a reason the code doesn't have) misleads every later reader: fix it or delete it
+- **First-of-its-kind patterns**: A lock, isolation level, exception class, status-code mapping, retry, or dependency nothing else in the repo uses. Grep for a precedent. If the codebase's existing handling already keeps the requirement's intent, recommend it and removing the new pattern
 - **Compat shims with no consumers**: Backwards-compatibility paths for code nothing calls
 - **Redundant tests**: Tests that duplicate other tests rather than the story's behavior, or that test a library instead of our use of it. Apply the ownership test: *if our code changed and the library didn't, could this assertion fail?* If only a library bug could make it fail — or it's unclear whether the behavior is ours or the library's — remove it; this is an exception to the question-first rule below
 - **Premature optimization**: Caching, batching, or tuning with no evidence of need

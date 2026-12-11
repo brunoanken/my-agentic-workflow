@@ -3,7 +3,7 @@ name: write-user-stories
 description: Transform a PRD into sequenced, implementation-ready user stories with test specifications, plus a delivery plan (slices, repos, bases, dependencies, merge order) when the work spans several PRs or repos. Use this skill after write-prd has produced a PRD (and write-tech-design, when there is one) and you need actionable stories before implementation.
 metadata:
   author: Bruno Zaninello
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # Write User Stories
@@ -18,6 +18,8 @@ Transform a PRD (Product Requirements Document) into a sequenced set of implemen
 4. **Tests are first-class** - Every story specifies what to test and how, with specific assertions, not vague "verify it works"
 5. **Templates are non-negotiable** - You MUST read the template file with the Read tool before writing each story type. No improvising sections from memory
 6. **Hand off decisions, not menus** - Never "A or B". Write "Decided: X, because Y" (citing the tech design if it decided), or state the constraints and leave the choice to the implementer. An undecided public-surface choice goes to Open Questions for the user, never to the implementer
+7. **Simplest solution, existing patterns** - A story asks for the simplest behavior that meets the PRD. For edge cases (concurrency, retries, failure modes, error codes) the default is whatever the codebase already does in the closest existing feature. A story asks for more only when the PRD or tech design gives the product reason, and cites it. Anything else beyond the default is an Open Question, never an acceptance criterion
+8. **Behavior, not implementation** - Stories state observable behavior plus the technical context an implementer can't find alone: a constraint, a contract another story relies on, a decided item from the tech design (cited, not restated). They don't prescribe mechanisms, algorithms, locking, internal structure, private names, or exception classes. The implementer follows the repo's patterns
 
 ## Workflow
 
@@ -92,6 +94,14 @@ Each story gets a **Test Plan** section containing:
 Every requirement in the source PRD must be covered by at least one story.
 
 Add a **Traceability Matrix** at the end of the document mapping PRD requirements to stories. Flag any requirements that couldn't be mapped — these become open questions.
+
+**Then run a simplicity pass on every story.** For each scenario, criterion, and optional section, ask:
+
+- Does it trace to a PRD requirement? If not, remove it.
+- Does it ask for behavior the codebase doesn't have anywhere (a status code nothing else returns, a lock, a retry, an ordering guarantee)? Check the closest existing feature. If its existing handling already keeps the PRD's intent (data stays consistent, the caller gets an error), write the criterion as that invariant and drop the extra. Example: "two saves never leave a mixed list" holds through an existing unique constraint, so the story doesn't also require a specific error code for the losing caller.
+- Is it implementation detail rather than behavior or needed context? Remove it.
+
+Cutting a criterion is a decision: if the PRD's wording seems to want the stronger behavior, list it under Open Questions instead of keeping it silently.
 
 ### Step 7: Write the Delivery Plan
 
@@ -181,6 +191,8 @@ Create the file at `docs/YYYY_MM_DD_feature_name/user-stories.md` using the same
 - **Skipping the traceability matrix** — Every requirement must be accounted for
 - **Pasting code blocks** — Point to files with line numbers, same as the PRD
 - **Scope creep via stories** — Adding endpoints, fields, options, or abstractions the PRD didn't ask for
+- **Inventing edge-case behavior** — A specific status code, lock, retry, or guarantee the PRD never asked for and the codebase doesn't provide anywhere. The implementer builds exactly what the criterion says, so an invented criterion becomes new machinery
+- **Implementation detail as spec** — Mechanisms, helper placement, private names, exception classes, or an "Implementer's call" on something no requirement needs. Leave it out; it's noise the implementer treats as a requirement
 - **Over-splitting** — Ten two-line stories for a one-day feature; a story is a meaningful unit of work, not a task-tracker line item
 
 ## Output

@@ -3,7 +3,7 @@ name: review-pr
 description: Multi-lens PR review (DB/perf, code quality, completeness vs linked issue, test quality, UX and accessibility) that verifies the PR against its linked ticket by default and separates blocking issues (unjustified scope gaps, new bugs/edge cases, over-engineering) from non-blocking findings, with shared context fetched once and lenses gated by what actually changed. Use when asked to review a GitHub pull request in depth.
 metadata:
   author: brunozaninello
-  version: "2.3.0"
+  version: "2.4.0"
 ---
 
 # Review PR
@@ -19,7 +19,7 @@ Everything else — style, idiom mismatches, minor perf notes, cosmetic issues, 
 
 **Blocking is about the code; merge readiness is about the PR.** A disclosed, soundly reasoned gate (a pin to a pre-release build, a base PR that hasn't merged, a release that doesn't exist yet) isn't a blocking finding, but the PR still can't merge. Rate merge readiness separately: `can merge`, `gated on <X>`, or `needs fix`.
 
-**Every claim about runtime behaviour needs evidence.** What a call returns, what state a PR is in, what a test proves: cite the command you ran or the `file:line` that shows it. A claim you can't back that way isn't a finding.
+**Every claim about runtime behaviour needs evidence.** What a call returns, what state a PR is in, what a test proves: cite the command you ran or the `file:line` that shows it. A claim you can't back that way isn't a finding. The same goes for rationale the PR gives in its body or code comments: check it against the code before repeating it.
 
 ## Usage
 
@@ -86,7 +86,7 @@ Do not run the test suite, linter, typechecker, or build — assume CI catches t
 
 **a. Database modeling & performance** (only if in scope per step 2). Review query patterns, indexes, table/schema changes, N+1s, missing indexes on new foreign keys or filter columns, migration safety (locking, backfills on large tables), and any new/modified query on existing tables. Use the `/review-postgres-schema` skill (or repo-specific DB review skill) to augment this. Performance issues here are always worth reporting, even if minor — say so explicitly and let severity reflect actual impact rather than dropping them.
 
-**b. Code quality & conventions** (always in scope). How well do the added/modified lines follow this codebase's existing patterns (see the convention-doc paths in the shared context) and idiomatic practice for its language/framework. Use the `/enhance-code` skill to aid this, minus its accessibility pass when the UX lens is in scope — that lens owns accessibility. Skip anything a linter/typechecker/formatter would catch. This lens is not about making the code perfect — findings here are non-blocking by nature (idiom/style mismatches, not the three blocking criteria from the intro); report them, but they should never end up in the Blocking group.
+**b. Code quality & conventions** (always in scope). How well do the added/modified lines follow this codebase's existing patterns (see the convention-doc paths in the shared context) and idiomatic practice for its language/framework. Use the `/enhance-code` skill to aid this, minus its accessibility pass when the UX lens is in scope — that lens owns accessibility. Check each new code comment against the code it describes; a comment that states something untrue is a finding. Skip anything a linter/typechecker/formatter would catch. This lens is not about making the code perfect — findings here are non-blocking by nature (idiom/style mismatches, not the three blocking criteria from the intro); report them, but they should never end up in the Blocking group.
 
 **c. Completeness, correctness & right-sizing against the linked issue** (always in scope — most important lens, give this the most care; also carries all three blocking criteria, so judge it thoroughly). Read what the issue actually asks for, what the PR description claims, and what the diff actually does. You also get the convention-doc paths from the shared context — use them for the right-sizing judgment below.
 
@@ -94,6 +94,7 @@ Do not run the test suite, linter, typechecker, or build — assume CI catches t
 - **Correctness**: does the diff introduce new bugs or leave new edge cases unhandled? Pre-existing issues the diff didn't touch are out of scope. If verifying correctness requires reading code the PR didn't touch (e.g. a caller of a changed function, an existing type it must satisfy), read it — don't limit yourself to the diff. Flag genuine new bugs/edge cases as blocking.
 - **Consumers and plan** (when given): can each consumer's need be met through what this PR exposes? A need it can't meet is a finding even when the ticket's own criteria pass, reported with the story or PR that owns it. Against the plan, check the base, the pins, and anything that changes after a squash merge below it (a generated file that will conflict, a lock that needs re-locking, a release number written before the release exists). A finding owned by another PR is reported with that PR named, at the severity it earns; never downgraded as "out of scope".
 - **Right-sizing**: does the diff introduce complexity, abstraction, or indirection beyond what this codebase's architecture and scalability needs actually call for right now? This is nuanced — weigh it against this repo's own conventions and stated principles (from the convention docs), not a generic "simpler is always better" instinct. Only flag as blocking when the added complexity is genuinely unwarranted, not merely more elaborate than you'd have written it.
+- **Precedent**: for each pattern the diff adds (a lock, an isolation level, an exception class, a status-code mapping, a retry, a dependency), grep the repo for an existing use. A first-of-its-kind pattern needs a reason beyond "the ticket's criteria asked for its output". Check whether the codebase's existing handling would already keep the criterion's intent. If it would, the pattern is over-engineering and blocking, even though the ticket literally asks for it: name the criterion as the cause, so the fix can go to the ticket.
 
 **d. Test quality** (only if in scope per step 2). Give this lens the full shared diff, unfiltered. Are the added/modified tests' assertions strong (exact values, not vague truthy checks) and do they cover the critical/crucial branches of the new *and existing* code touched by this diff, not just the happy path — this requires seeing the source changes, not just the test file. Use the `/test-coverage` skill to aid this, in audit-only mode ("just audit, don't write anything" — stop after its Step 3, no new tests). Read-only — do not execute the suite.
 

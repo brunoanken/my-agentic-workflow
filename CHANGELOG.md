@@ -17,6 +17,34 @@ Entries are grouped by date, and each line names the skill it touches.
 
 ---
 
+## 2026-12-11 — stories ask for the simplest behavior; new patterns need a precedent
+
+A story required a specific gRPC error code for the losing side of a concurrent save. A unique
+constraint already kept the data consistent, so the error code was the only thing missing. To
+return it, the loop built the service's first advisory lock, a new exception and a new status
+mapping. Research had seen that the constraint was enough, but the orchestrator's brief leaned
+toward the lock, and the decision was logged as non-blocking. Reviews checked the code against
+the ticket, so the lock passed as "met". A wrong code comment, copied from the research, also got
+through, and a review repeated its claim as fact. The whole design was removed after a human
+review.
+
+### Changed
+
+- `write-user-stories` (1.5.0) — stories ask for the simplest behavior that meets the PRD. Edge
+  cases default to what the codebase already does; anything more needs a product reason or becomes
+  an open question. Stories state behavior and needed context, not mechanisms or internal
+  structure. A simplicity pass runs before review. The backend and UI templates keep concurrency
+  and edge-case sections to PRD-required behavior.
+- `story-loop` (2.2.0) — research runs a precedent check: a pattern the repo doesn't use anywhere
+  must show the existing handling and what it fails, and the simplest option that meets the
+  criteria wins. Research briefs carry no orchestrator leaning. Code comments must be true of the
+  code, not copied rationale. `DECISIONS.md`: a first-of-its-kind pattern is never the default;
+  build with the existing handling and put the gap under Needs your decision.
+- `review-pr` (2.4.0) — the completeness lens checks precedent: a first-of-its-kind pattern the
+  existing handling makes unnecessary is blocking over-engineering, even when the ticket asks for
+  its output. Rationale in comments and the PR body is checked before being repeated.
+- `enhance-code` — flags untrue comments and first-of-its-kind patterns.
+
 ## 2026-12-10 — story-loop stops commenting on PRs
 
 `story-loop` posted a self-review comment on every PR, and the PRs got noisy for their human
