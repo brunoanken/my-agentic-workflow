@@ -3,7 +3,7 @@ name: story-loop
 description: Run an autonomous implementation loop over a source of work — a lane plan, a user-stories doc, a PRD, a Linear issue, PR review findings, or a backend PR whose frontend impact must be derived. Resolves a run contract up front (scope, git policy, time tracking, PR self-review, autonomy), checks preconditions, normalizes the source into an ordered work list, then drives research → implement → quality gates → verify → commit → PR → self-review-and-fix → CI per item via sub-agents, publishing decisions and open questions to the tracker as it goes. Use when asked to work through stories autonomously, run the story loop or a factory run, or implement a doc end to end.
 metadata:
   author: Bruno Zaninello
-  version: "2.2.0"
+  version: "2.3.0"
 ---
 
 # Story Loop
@@ -246,9 +246,10 @@ included.
      the implementer reuses them instead of rebuilding them. Treat the derived criteria as part of
      the item's acceptance criteria from here on.
 3. **Implement** — `general-purpose` sub-agent, handed the research brief directly. It writes the
-   tests in the story's Test Plan along with the code, and runs them. Code comments explain the
-   why, never the what, and every claim in one must be true of the code as written. The research's
-   rationale isn't comment material.
+   tests in the story's Test Plan along with the code, and runs them. Comments follow the footer's
+   rule, and every claim in one must be true of the code as written. The research's design
+   rationale isn't comment material. Its summary lists each comment it added, with the fact the
+   comment records; a comment it can't justify in one line gets deleted instead.
 4. **Stage** — `git add`.
 5. **Gates** — one sub-agent runs them in order, over the staged diff:
    - **Schema** *(only if the diff touches migrations, schema, or queries)* — `/review-postgres-schema`.
@@ -381,6 +382,12 @@ way every time, so no brief type goes out without one.
    - Don't ask questions or wait for approval — make the call and note it in the summary. Run
      commands in the foreground, and don't end the turn until the work is done.
    - Read the tracker and GitHub freely; write to them only what this brief asks for.
+   - Add a code comment only when it records what the code can't show: how this code ties to
+     another part of the codebase (name the function or module), a product or business rule, or a
+     quirk of an external system. Never restate what the code does. State the rule, not the ticket
+     ("refunds over 30 days need manager approval", not "per Story 3"). One short line next to the
+     code beats a header block. Leave existing comments alone, and follow the repo's docstring
+     convention when it has one.
    - Any claim about runtime behaviour (what a call returns, what a PR's state is, what a test
      proves) needs the command you ran or the `file:line` that shows it. No proof, no claim.
    - Never write a future release number. Write "the release that contains <PR>": the number is

@@ -3,9 +3,12 @@
 Coding agents add far more comments than code needs. Write fewer, smaller ones.
 
 - **Comment the why, never the what.** The code already says what it does. A comment earns its
-  place by recording what the code can't: a business rule, a decision and why it was made, a
-  dependency on another system that's easy to miss, a quirk of an API integration. If deleting
-  the comment loses nothing a reader couldn't get from the code, don't write it.
+  place by recording what the code can't: how it ties to another part of the codebase (name the
+  function or module), a product or business rule, a decision and why it was made, a dependency
+  on another system that's easy to miss, a quirk of an API integration. If deleting the comment
+  loses nothing a reader couldn't get from the code, don't write it.
+- **State the rule, not the ticket.** "Refunds over 30 days need manager approval" outlives the
+  tracker; "per LIN-482" sends the reader somewhere else and rots when the ticket moves.
 - **Put the comment next to the code it explains.** A single line that needs context gets an
   end-of-line comment. A short run of lines gets a short comment directly above it.
 

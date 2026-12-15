@@ -17,6 +17,24 @@ Entries are grouped by date, and each line names the skill it touches.
 
 ---
 
+## 2026-12-15 — fewer, better code comments from the loop
+
+Agents in the loop wrote comments that restated the code. The rule lived in `global/COMMENTS.md`,
+which only reaches sub-agents that load `~/.claude/CLAUDE.md`, and `enhance-code` had it as half
+of a "Noise" bullet whose removals were question-first.
+
+### Changed
+
+- `story-loop` (2.3.0) — the standing footer carries the comment rule, so every brief that writes
+  code gets it: comment only for links to other code, product or business rules, or external
+  quirks, and state the rule rather than the ticket. The implementer's summary lists each comment
+  it added with the fact it records.
+- `enhance-code` — a comment the diff adds must pass a deletion test, or it's removed. Not
+  question-first, and comments the diff didn't add are left alone.
+- `test-coverage` (2.6.0) — no narration comments in tests.
+- `global/COMMENTS.md` — names links to other code and product context as reasons to comment, and
+  asks for the rule instead of a ticket reference.
+
 ## 2026-12-11 — stories ask for the simplest behavior; new patterns need a precedent
 
 A story required a specific gRPC error code for the losing side of a concurrent save. A unique

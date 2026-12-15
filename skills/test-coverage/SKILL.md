@@ -3,7 +3,7 @@ name: test-coverage
 description: Write tests for staged changes and audit test assertion quality. Analyzes the staged diff, finds existing coverage to extend, writes e2e/integration tests that mimic real user workflows, and holds every assertion to an exact-value bar (identity over count, state over status). Its defaults yield to prompt-level instructions and project conventions in CLAUDE.md/AGENTS.md. Use when adding test coverage, reviewing existing tests, or strengthening weak assertions.
 metadata:
   author: Bruno Zaninello
-  version: "2.5.0"
+  version: "2.6.0"
 ---
 
 # Test Coverage
@@ -67,6 +67,8 @@ holds across stacks and test sizes, so keep it unless told otherwise directly.
 4. **Verify exact expected state**, not that "something happened"
 5. **Every mutation gets a state verification** — if you changed data, prove the change is correct
 6. **Assertions must fail for the right reasons** — specificity means a failure points at a bug, not a coincidence
+
+**On comments** — the test name and its assertions carry the intent. No narration (`// arrange`, `// click save`, `// check the row exists`). A comment belongs only where the code can't say it: why a fixture holds an odd value, or the business rule an assertion pins.
 
 ## The Bar
 
