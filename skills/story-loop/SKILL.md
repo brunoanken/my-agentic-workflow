@@ -3,7 +3,7 @@ name: story-loop
 description: Run an autonomous implementation loop over a source of work — a lane plan, a user-stories doc, a PRD, a Linear issue, PR review findings, or a backend PR whose frontend impact must be derived. Resolves a run contract up front (scope, git policy, time tracking, PR self-review, autonomy), checks preconditions, normalizes the source into an ordered work list, then drives research → implement → quality gates → verify → commit → PR → self-review-and-fix → CI per item via sub-agents, publishing decisions and open questions to the tracker as it goes. Use when asked to work through stories autonomously, run the story loop or a factory run, or implement a doc end to end.
 metadata:
   author: Bruno Zaninello
-  version: "2.3.0"
+  version: "2.4.0"
 ---
 
 # Story Loop
@@ -54,6 +54,18 @@ ignore this section and every "inside bb" note below — the skill runs exactly 
 3. To get the human's attention mid-run, send a push notification:
    `bb push-notifications send --title "<what needs them>" --body "<one line>" --thread "$BB_THREAD_ID"`.
    Best-effort; if the command is missing, the tracker's "Needs your decision" list still carries it.
+
+## Inside a Coherence repo
+
+Check each repo once, at pre-flight: it's a Coherence repo when `coherence.config.json` sits at its
+top and `npx --no -- coherence --version` succeeds there. If not, ignore this section — the skill
+runs exactly as written. If so, read `COHERENCE.md` and follow it:
+
+1. Each brief's footer carries the Coherence block for its kind: writers record code-level choices
+   in the journal, read-only children write nothing to Coherence.
+2. Code-level decisions live in Coherence's journal; run state stays in the tracker (`DECISIONS.md`).
+3. Coherence's durable files are staged and committed with the item; gates and reviews skip
+   `.coherence/**`.
 
 ---
 
@@ -147,6 +159,8 @@ counts as failed.
    state`); a human decision a slice waits on is answered.
 4. **CI logs are readable** — the CI's CLI or API answers with the available token.
 5. **The env is up** — containers from the env file run, and their ports answer.
+6. **Coherence answers**, in a Coherence repo — `npx --no -- coherence --version` in each checkout
+   or worktree an item will use. A failure never parks an item: `COHERENCE.md` says what to do.
 
 Anything missing **parks the items that depend on it**, never the run. Log it as a blocker, notify
 the human (inside bb, a push notification), and carry on with the rest. Re-check parked items'
@@ -382,6 +396,9 @@ way every time, so no brief type goes out without one.
    - Don't ask questions or wait for approval — make the call and note it in the summary. Run
      commands in the foreground, and don't end the turn until the work is done.
    - Read the tracker and GitHub freely; write to them only what this brief asks for.
+   - If a stop hook holds you back, settle what it asks, then repeat the `## Summary` as your last
+     message.
+   - In a Coherence repo, the block for this brief's kind from `COHERENCE.md`.
    - Add a code comment only when it records what the code can't show: how this code ties to
      another part of the codebase (name the function or module), a product or business rule, or a
      quirk of an external system. Never restate what the code does. State the rule, not the ticket
@@ -477,3 +494,4 @@ just do it. Never comment on PRs. Inside bb, close the board's run as part of it
 - `DECISIONS.md` — publishing decisions and open questions to the tracker, and what "blocking" means
 - `TIMING.md` — timing log format, the gate, clock-stop and resume rules
 - `REVIEW.md` — PR self-review: what to fix, the evidence check, the round cap, the `/review-pr` overrides
+- `COHERENCE.md` — running in a repo that adopted Coherence: pre-flight, brief footers, staging, CI

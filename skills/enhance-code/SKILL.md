@@ -22,6 +22,8 @@ The user's workflow depends on staged changes remaining exactly as they are. To 
 
 Analyze **changed code** (staged or unstaged) and the **full files containing those changes**. If you find issues anywhere in a changed file — even in lines you didn't touch — fix them. Do NOT stash changes, check out old revisions, or compare against previous states to determine if issues are "pre-existing". That distinction is irrelevant. If there's a bug, type error, lint error, or improvement opportunity in the changed files, fix it.
 
+In a repo that uses Coherence (`coherence.config.json` at its top), skip `.coherence/**`: those are records the tool writes. Read a changed `*.spec.md` as requirements the code must meet, not as code to improve.
+
 ## Process
 
 1. **Get changes**: Run `git diff --staged` (or `git diff` if nothing is staged) to see the changed code

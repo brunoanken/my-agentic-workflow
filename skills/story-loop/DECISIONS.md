@@ -57,6 +57,20 @@ Inside bb with the Story Loop board, each entry also gets a one-line `bb loop no
 `question` or `blocker` — and a parked item is marked `parked` on the board. See `SKILL.md`'s
 "Reporting to the Story Loop board". The board mirrors the tracker; it never replaces it.
 
+### In a Coherence repo
+
+Two records, split by reader (`COHERENCE.md` says when a repo counts):
+
+- **Coherence's journal** holds code-level choices: a design, a structure, one pattern over
+  another. The child that made the choice writes it once with `coherence decide`. It is for the
+  next agent working in that code.
+- **The tracker** holds the run's state for the human: merge readiness, Needs your decision, Open
+  findings, and Decisions made without you.
+
+A decision the journal already holds isn't written out twice. Its tracker entry quotes the record
+(id, chose, over, because) and adds only **How to reverse** and **Follow-up**. Anything the human
+must decide goes to the tracker alone; an open question is never recorded as a journal decision.
+
 ## Non-blocking — the default, and the overwhelming majority
 
 If you can pick a defensible option and keep the work correct and reversible: **log it and proceed.**

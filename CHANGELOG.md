@@ -17,6 +17,30 @@ Entries are grouped by date, and each line names the skill it touches.
 
 ---
 
+## 2026-12-17 — the loop and the review skills work inside a Coherence repo
+
+Coherence (`@posthog/coherence`) hooks every session of a repo that adopts it, sub-agents included.
+Read against its hook code and a sandbox, five things in these skills would have fought it: a stop
+hook could replace a child's `## Summary`, decisions had two homes, read-only children were told to
+write, Coherence's records landed in reviewed diffs, and fresh worktrees had hooks but no package.
+None of this has met a real run yet; correct it from the first pilot.
+
+### Added
+
+- `story-loop` — `COHERENCE.md`: how to detect a Coherence repo, the pre-flight check, the footer
+  block for writer and read-only briefs, staging, and CI.
+- README — `coherence` listed as an optional CLI dependency.
+
+### Changed
+
+- `story-loop` (2.4.0) — a new "Inside a Coherence repo" section and pre-flight check 6. The
+  standing footer tells every child to repeat its `## Summary` after a stop hook holds it back.
+  `DECISIONS.md` splits the records: code-level choices in Coherence's journal, run state in the
+  tracker, a journal-held decision quoted there rather than rewritten.
+- `enhance-code`, `test-coverage` (2.7.0), `review-pr` (2.5.0), `review-simplifications` (1.2.0) —
+  in a Coherence repo they skip `.coherence/**` and read a changed `*.spec.md` as requirements,
+  not code.
+
 ## 2026-12-15 — fewer, better code comments from the loop
 
 Agents in the loop wrote comments that restated the code. The rule lived in `global/COMMENTS.md`,

@@ -3,7 +3,7 @@ name: review-pr
 description: Multi-lens PR review (DB/perf, code quality, completeness vs linked issue, test quality, UX and accessibility) that verifies the PR against its linked ticket by default and separates blocking issues (unjustified scope gaps, new bugs/edge cases, over-engineering) from non-blocking findings, with shared context fetched once and lenses gated by what actually changed. Use when asked to review a GitHub pull request in depth.
 metadata:
   author: brunozaninello
-  version: "2.4.0"
+  version: "2.5.0"
 ---
 
 # Review PR
@@ -55,6 +55,8 @@ From the changed-file list (already in hand from step 1, no extra calls needed),
 - **Database & performance** — in scope if the diff touches migration files (`migrations/`), a DataStore/SQL implementation file, or any file whose hunks contain SQL or query-builder calls (`SELECT`/`INSERT`/`UPDATE`/`DELETE`/`JOIN`, ORM query methods, etc.). This is deliberately broader than "schema changes" — a modified or new query on an existing table still needs this lens.
 - **Test quality** — in scope if any changed file matches a test naming convention (`*.test.ts`, `*.spec.ts`, `__tests__/`, etc.). If in scope, this lens always gets the *full* diff, never trimmed — judging untested branches/edge cases requires seeing the non-test source changes too, not just the test file.
 - **UX** — in scope if the diff touches user-facing files (components, routes/pages, client-visible UI). Out of scope for pure backend/infra PRs.
+
+In a repo that uses Coherence (`coherence.config.json` at its top), no lens reviews `.coherence/**`: those are records the tool writes, and their lines don't count toward the size estimate. A changed `*.spec.md` is a statement of requirements: the completeness lens checks the diff against it, and no lens reviews it as code.
 
 Count the in-scope lenses and estimate size (total additions + deletions, file count). **Go direct (skip fan-out entirely) if either holds:**
 - 2 or fewer lenses are in scope, or

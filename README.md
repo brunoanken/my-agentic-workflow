@@ -174,6 +174,10 @@ The rest of what I keep installed, for reference — no skill here needs them:
 - `bb` — optional, for `story-loop`. It's on `PATH` inside [bb](https://getbb.app) threads. When
   `story-loop` runs in a bb thread, it dispatches its sub-agents as bb child threads nested under
   the orchestrator thread. Without bb, it uses Claude Code's `Agent` tool.
+- `coherence` ([`@posthog/coherence`](https://github.com/PostHog/coherence)) — optional, for
+  `story-loop`. It's a dev dependency of each repo that adopted it, never installed globally. In
+  such a repo, `story-loop` follows its `COHERENCE.md`, and `enhance-code`, `test-coverage`,
+  `review-pr` and `review-simplifications` skip Coherence's records. Without it, nothing changes.
 
 ### bb plugins
 

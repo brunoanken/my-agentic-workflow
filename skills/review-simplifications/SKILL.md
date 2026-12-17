@@ -3,7 +3,7 @@ name: review-simplifications
 description: Review changed code purely for simplification — cleaner implementations of the current approach, and structural alternatives (data structures, state handling, module boundaries, algorithms) when a real tradeoff exists. Applies unambiguous, no-tradeoff wins directly and re-verifies them against tests/lint/types; presents anything with a real tradeoff as options instead of picking one. Explicitly excludes database schema, migrations, and query design. Use when asked to simplify code, find a cleaner approach, reduce complexity, or make code more elegant/declarative/functional — outside of bug-hunting or DB review.
 metadata:
   author: Bruno Zaninello
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Review Simplifications
@@ -46,6 +46,9 @@ neighbors — invoke them instead of duplicating their ground:
   (e.g. `tables.py`, `models.py` ORM row definitions where the change is column/constraint
   shape rather than application logic), and raw SQL or query-builder code. If a changed
   file mixes application logic with a query, review the logic and skip the query.
+- **Excluded in a repo that uses Coherence** (`coherence.config.json` at its top):
+  `.coherence/**`, the records the tool writes, and `*.spec.md` files, which state
+  requirements rather than implement them.
 - Read the full file, not just the hunk — a diff-local view misses the sibling
   implementation three functions up that already establishes the idiom (see Process).
 

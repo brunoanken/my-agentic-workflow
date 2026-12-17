@@ -3,7 +3,7 @@ name: test-coverage
 description: Write tests for staged changes and audit test assertion quality. Analyzes the staged diff, finds existing coverage to extend, writes e2e/integration tests that mimic real user workflows, and holds every assertion to an exact-value bar (identity over count, state over status). Its defaults yield to prompt-level instructions and project conventions in CLAUDE.md/AGENTS.md. Use when adding test coverage, reviewing existing tests, or strengthening weak assertions.
 metadata:
   author: Bruno Zaninello
-  version: "2.6.0"
+  version: "2.7.0"
 ---
 
 # Test Coverage
@@ -149,6 +149,7 @@ ownership test and still proves nothing.
 - Which existing features the change affects
 - The user-facing behavior and business rules it supports
 - If the change implements a user story with an **Accessibility** section, each of its criteria needs a test, the same as any other acceptance criterion
+- In a repo that uses Coherence (`coherence.config.json` at its top), skip `.coherence/**`: records the tool writes need no tests. A changed `*.spec.md` states requirements; read it as a source of behavior to cover, not as code
 
 At the same time, collect the constraints that override this skill's defaults:
 - Re-read the user's prompt for scope limits ("unit tests only", "just audit", "don't touch existing tests")
