@@ -3,7 +3,7 @@ name: write-user-stories
 description: Transform a PRD into sequenced, implementation-ready user stories with test specifications, plus a delivery plan (slices, repos, bases, dependencies, merge order) when the work spans several PRs or repos. Use this skill after write-prd has produced a PRD (and write-tech-design, when there is one) and you need actionable stories before implementation.
 metadata:
   author: Bruno Zaninello
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # Write User Stories
@@ -20,6 +20,7 @@ Transform a PRD (Product Requirements Document) into a sequenced set of implemen
 6. **Hand off decisions, not menus** - Never "A or B". Write "Decided: X, because Y" (citing the tech design if it decided), or state the constraints and leave the choice to the implementer. An undecided public-surface choice goes to Open Questions for the user, never to the implementer
 7. **Simplest solution, existing patterns** - A story asks for the simplest behavior that meets the PRD. For edge cases (concurrency, retries, failure modes, error codes) the default is whatever the codebase already does in the closest existing feature. A story asks for more only when the PRD or tech design gives the product reason, and cites it. Anything else beyond the default is an Open Question, never an acceptance criterion
 8. **Behavior, not implementation** - Stories state observable behavior plus the technical context an implementer can't find alone: a constraint, a contract another story relies on, a decided item from the tech design (cited, not restated). They don't prescribe mechanisms, algorithms, locking, internal structure, private names, or exception classes. The implementer follows the repo's patterns
+9. **Criteria get checked by running the app** - `story-loop` verifies each criterion against the running system, and the bar is fixed here, before any code exists. So each one names where it's observed (a page, an endpoint, a command), the state it starts from, and the exact result; one that nothing at runtime can show (no new dependency, a type-level contract) is marked `(static)`. State the check, not a script: no selectors, boot commands, or test names
 
 ## Workflow
 
@@ -100,6 +101,7 @@ Add a **Traceability Matrix** at the end of the document mapping PRD requirement
 - Does it trace to a PRD requirement? If not, remove it.
 - Does it ask for behavior the codebase doesn't have anywhere (a status code nothing else returns, a lock, a retry, an ordering guarantee)? Check the closest existing feature. If its existing handling already keeps the PRD's intent (data stays consistent, the caller gets an error), write the criterion as that invariant and drop the extra. Example: "two saves never leave a mixed list" holds through an existing unique constraint, so the story doesn't also require a specific error code for the losing caller.
 - Is it implementation detail rather than behavior or needed context? Remove it.
+- Could someone holding only the running app check it? "Handles duplicates gracefully" can't be; "saving a unit whose name already exists shows *A unit with this name already exists* and keeps the form open" can. Rewrite it with its entry point, starting state and exact result, or mark it `(static)`.
 
 Cutting a criterion is a decision: if the PRD's wording seems to want the stronger behavior, list it under Open Questions instead of keeping it silently.
 
@@ -185,6 +187,7 @@ Create the file at `docs/YYYY_MM_DD_feature_name/user-stories.md` using the same
 - **Improvising story sections** — Read the template file. Every time
 - **Writing tests as "verify it works"** — Specify exact assertions: status codes, field values, UI text, state changes
 - **"Reuse X" or "same as Y" as a criterion** — Follow it with the behavior that brings along ("filtered by A and B, not by C"), so the criterion is testable and the behavior gets reviewed
+- **A criterion nobody can observe** — "Works correctly", "handles errors gracefully". The verifier can't run it, so it comes back unverified
 - **Accessibility as an afterthought** — Every UI story gets its Accessibility section before implementation, not a review finding after it
 - **Backward dependencies** — Story 5 should never depend on Story 7. Re-sequence if this happens
 - **Mixing UI and backend in one story** — Split them. Backend first, UI depends on it

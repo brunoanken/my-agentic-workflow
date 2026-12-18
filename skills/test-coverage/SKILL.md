@@ -1,9 +1,9 @@
 ---
 name: test-coverage
-description: Write tests for staged changes and audit test assertion quality. Analyzes the staged diff, finds existing coverage to extend, writes e2e/integration tests that mimic real user workflows, and holds every assertion to an exact-value bar (identity over count, state over status). Its defaults yield to prompt-level instructions and project conventions in CLAUDE.md/AGENTS.md. Use when adding test coverage, reviewing existing tests, or strengthening weak assertions.
+description: Write tests for staged changes and audit test assertion quality. Analyzes the staged diff, finds existing coverage to extend, writes e2e/integration tests that mimic real user workflows, holds every assertion to an exact-value bar (identity over count, state over status), and shows each new test failing without the change. Its defaults yield to prompt-level instructions and project conventions in CLAUDE.md/AGENTS.md. Use when adding test coverage, reviewing existing tests, or strengthening weak assertions.
 metadata:
   author: Bruno Zaninello
-  version: "2.7.0"
+  version: "2.8.0"
 ---
 
 # Test Coverage
@@ -36,7 +36,7 @@ Examples of overrides and the correct response:
 | "no e2e tests" / "unit tests only" | Write unit tests. Drop the workflow-test shape and the e2e/integration preference entirely — keep the assertion bar, which is stack-independent. |
 | "one assertion per test" / project uses focused tests | Abandon "assert many things per test" and the consolidation preference. Write small tests that each clear the bar. |
 | "new file per feature" | Skip the enhance-existing-test priority in Step 4. |
-| "just audit, don't write anything" | Stop after Step 3 and report. Change nothing. |
+| "just audit, don't write anything" | Stop after Step 3 and report. Change nothing. The red-green check edits nothing, so it still runs, unless the caller also says not to run tests. |
 | "skip the audit, just add coverage" | Skip Step 3. Still self-audit your own tests at Step 6 — that's how you know what you wrote is worth keeping. |
 | "don't touch the existing tests" | Write new tests only. Report weak assertions you noticed without editing them. |
 | "just get it passing, don't over-engineer" | Cover the main path. Say which edge cases you skipped so the decision is visible. |
@@ -111,6 +111,9 @@ the filter. If the test still passes, it proves nothing, however exact its asser
 - **A "no X" case that passes when X is never produced anyway.** Pair it with the case where X
   appears, against the same setup.
 
+Step 6 does this for real on the tests that cover the change: it runs them against the code
+without it.
+
 **Test our code, not the library.** Like the table, this holds whatever the test shape — "mimic
 real user behavior" is no reason to drive a library's behavior through our components. Apply
 the **ownership test** to every assertion: *if our code changed and the library didn't, could
@@ -165,6 +168,15 @@ Search for tests covering the same feature area, related functionality the new c
 ### Step 3 — Audit what already exists
 
 Run the existing tests in that area against **The Bar**. For each test: identify the mutation under test, list its assertions, and flag what's missing.
+
+**Audit what the diff did to tests that already existed.** From `git diff --cached` over the test
+files, list every pre-existing test the diff **deleted** (or emptied of assertions), **skipped** (a
+new `skip`, `xit`, `xfail`, `.todo`, or an `only` that silences its neighbours), or **loosened** (an
+assertion removed, an exact value turned into a truthy check, a matcher or tolerance widened, an
+expected value changed). Each needs its reason: the behaviour changed on purpose (quote the
+criterion that changed it), or the old expectation was wrong (say how). With no such reason it's a
+**Critical** finding: the test was edited to fit the code. Restore it, and treat what it then
+catches as a bug in the change.
 
 Categorize by severity:
 
@@ -242,13 +254,39 @@ test "invoice creates ledger entry" { ... }
 test "invoice lifecycle" { ... }
 ```
 
-### Step 6 — Self-audit
+### Step 6 — Self-audit, then red-green
 
 Before reporting done, re-read the tests you just wrote against **The Bar**, and ask of each whether it would fail if the code were wrong. Writing tests and grading them are the same standard — apply it to your own work. Delete any test or assertion that fails the ownership test.
+
+**Then red-green.** Every new or changed test that covers the change (yours, or the ones you were asked to audit) runs once against the code *without* the change and has to fail there: a test that has only ever passed hasn't shown it can fail. Use a temporary worktree, so the index and working tree stay untouched; never stash, reset or check out files to get the old code back.
+
+```sh
+base=HEAD                                  # staged or unstaged change; for committed work, the merge base with the trunk
+tmp="$(mktemp -d)/red"
+git worktree add --detach "$tmp" "$base"
+# copy the new and changed test files, plus test-only helpers and fixtures they need, to the same paths under $tmp
+# run only those tests there, with the project's test command
+git worktree remove --force "$tmp"
+```
+
+A fresh worktree has no installed dependencies or local env files: install from the lockfile, or link them from the main checkout.
+
+| On the code without the change, the test… | Means |
+|---|---|
+| fails on an assertion about the behaviour | Red shown. Keep the failure line. |
+| fails to compile, import, or find a table | It only shows the code is new. Counts as red when the test targets something that didn't exist before; record it as `red (new symbol)`. For changed behaviour of existing code it doesn't count: make the test reach an assertion. |
+| passes | It doesn't test the change. Either it pins behaviour that must *not* change (a refactor's safety net: say so, and it's exempt), or it can't fail: a **Critical** finding, fixed like any other. |
+
+If the suite can't run in a worktree at all, report those tests as `red not shown`. Don't claim a red you didn't see.
 
 ### Step 7 — Report
 
 State which functionality is now covered, which existing tests you strengthened, and anything you deliberately left uncovered and why. If you departed from this skill's defaults because of an instruction or project convention, say so in one line — so the choice is visible, not so it can be relitigated.
+
+Two more things always go in the report:
+
+- **Red-green**, one line per test: its name, the result on the code without the change (the failure line, `red (new symbol)`, `exempt: <why>`, or `red not shown: <why>`), and its passing line on the change.
+- **Existing tests deleted, skipped or loosened**, from Step 3, each with its reason, or the line saying there were none.
 
 ## Scope Guard
 

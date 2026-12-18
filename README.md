@@ -40,7 +40,7 @@ write-prd  →  write-tech-design  →  write-user-stories  →  story-loop
               (backend / cross-repo)                           │
                     per story: test-coverage → enhance-code → review-simplifications
                                → review-postgres-schema (if schema touched)
-                               → create-pr → review-pr
+                               → verify-acceptance → create-pr → review-pr
 ```
 
 `story-loop` orchestrates the quality gates itself, so running it invokes most of the others. Each
@@ -57,25 +57,26 @@ stories) uses it to turn the story into testable a11y acceptance criteria. After
 |---|---|
 | `write-prd` | Feature idea → PRD: the why, what, and scope, before any code. |
 | `write-tech-design` | PRD → a short design doc for backend or cross-repo work: the sibling feature each part mirrors, 2–3 options per decision, a blind adversarial review, and the user's call on anything public. |
-| `write-user-stories` | PRD (plus tech design, if any) → sequenced, implementation-ready stories with test specs, each classified UI or backend. For work across several PRs or repos, also a delivery plan (slices, repos, bases, dependencies, merge order) that `story-loop` runs from. |
+| `write-user-stories` | PRD (plus tech design, if any) → sequenced, implementation-ready stories with test specs, each classified UI or backend. Every acceptance criterion names where it's observed, its starting state and the exact result, so `story-loop` can check it against the running app. For work across several PRs or repos, also a delivery plan (slices, repos, bases, dependencies, merge order) that `story-loop` runs from. |
 | `database-change-modeler` | Models Postgres schema changes, migrations, and indexes as a design exercise — tradeoffs, not implementation. |
 
 ### Implementation
 
 | Skill | What it does |
 |---|---|
-| `story-loop` | The big one. Autonomous loop over a work source (lane plan, stories doc, PRD, Linear issue, PR findings): pre-flight → research → implement → quality gates → commit → PR → self-review → green CI, per item, via sub-agents. Publishes merge readiness, decisions and open questions to the tracker issue, and ends a lane with a cross-PR check and a merge runbook. |
+| `story-loop` | The big one. Autonomous loop over a work source (lane plan, stories doc, PRD, Linear issue, PR findings): pre-flight → research → implement → quality gates → acceptance check against the running app → commit → PR → self-review → green CI, per item, via sub-agents. Publishes merge readiness, decisions and open questions to the tracker issue, and ends a lane with a cross-PR check and a merge runbook. |
 
 ### Quality gates
 
 | Skill | What it does |
 |---|---|
-| `test-coverage` | Writes tests for staged changes and audits assertion quality — exact values over vague checks, identity over count, state over status. |
+| `test-coverage` | Writes tests for staged changes and audits assertion quality — exact values over vague checks, identity over count, state over status. Runs each new test against the code without the change to show it can fail, and reports existing tests the diff deleted, skipped or loosened. |
 | `enhance-code` | Scans staged code for correctness, safety, security, performance, and over-engineering. Treats *removal* as a first-class fix. |
 | `review-simplifications` | Simplification only, no bug-hunting: applies no-tradeoff cleanups directly, presents structural alternatives (data structures, state handling, module boundaries) as options instead of picking one. Skips DB schema/migrations/queries — that's `review-postgres-schema`'s job. |
 | `review-postgres-schema` | Reviews staged migrations and queries, delegating to `design-postgres-tables` and Supabase guidance for authority. |
 | `review-accessibility` | Web a11y (WCAG 2.2 AA) at both ends of a UI story: derives testable acceptance criteria before implementation, reviews and fixes the diff after. Prefers native elements and the repo's own primitives over added ARIA. Delegates WCAG guidance to `accessibility`. Web only. |
-| `review-pr` | Multi-lens PR review against the linked ticket, separating blocking from non-blocking findings. |
+| `review-pr` | Multi-lens PR review against the linked ticket, separating blocking from non-blocking findings. Adds an attack lens on risky or large diffs; a bug finding needs a concrete trigger and a path that reaches it. |
+| `verify-acceptance` | Proves a change works by running it: checks each acceptance criterion against the running app (browser, real requests, commands) and returns a status per criterion with evidence it captured itself. Never edits code. A non-interactive loop mode lets `story-loop` call it. |
 
 ### Shipping
 
@@ -92,9 +93,14 @@ None of these are bundled. Install what the skills you actually use require.
 
 | Server | Required by | Where to get it |
 |---|---|---|
-| **Tidewave** | `record-demo-video`; `review-postgres-schema` *(optional — falls back to static analysis)* | <https://tidewave.ai> |
+| **Tidewave** | `record-demo-video`; `review-postgres-schema` *(optional — falls back to static analysis)*; `verify-acceptance` *(optional — a browser driver, and reads server-side state)* | <https://tidewave.ai> |
 | **Linear** | `create-pr`, `story-loop`, `review-pr` | <https://mcp.linear.app/sse> |
-| **Chrome DevTools** | `review-accessibility` *(optional — adds a Lighthouse audit and accessibility-tree snapshot when a dev server is already running; falls back to static review)* | <https://github.com/ChromeDevTools/chrome-devtools-mcp> |
+| **Chrome DevTools** | `review-accessibility` *(optional — adds a Lighthouse audit and accessibility-tree snapshot when a dev server is already running; falls back to static review)*; `verify-acceptance` *(optional — a browser driver)* | <https://github.com/ChromeDevTools/chrome-devtools-mcp> |
+
+`verify-acceptance` (and so `story-loop`'s acceptance check) needs **one** browser driver to check
+UI criteria: Tidewave, Chrome DevTools, or the `agent-browser` CLI below. With none, UI criteria
+come back `blocked` instead of verified, and the PR carries them as a gate. API, job and migration
+criteria need no driver.
 
 Where a skill mentions an issue tracker generically (`review-pr`, `create-pr`, `story-loop`), any equivalent MCP
 or CLI works — Jira, GitHub issues, `gh`. Linear is just what I use.
@@ -170,6 +176,9 @@ The rest of what I keep installed, for reference — no skill here needs them:
 
 - `git`
 - [`gh`](https://cli.github.com) — required by `create-pr` and `review-pr`
+- [`agent-browser`](https://github.com/vercel-labs/agent-browser) — optional, for
+  `verify-acceptance`: the browser driver for repos that run neither Tidewave nor the Chrome
+  DevTools MCP server. Install per its README.
 - `bb` — optional, for `story-loop`. It's on `PATH` inside [bb](https://getbb.app) threads. When
   `story-loop` runs in a bb thread, it dispatches its sub-agents as bb child threads nested under
   the orchestrator thread. Without bb, it uses Claude Code's `Agent` tool.

@@ -22,6 +22,8 @@ The story body is expressed as BDD scenarios:
 
 Include multiple scenarios per story: at minimum the happy path and relevant error paths.
 
+Each scenario is run against the live service before the PR opens. **When** names the real entry point (an endpoint, a command, a job trigger), and **Then** states what a caller can observe: the response, or the persisted state read back.
+
 ## Mandatory Sections
 
 Every backend story MUST include all of the following sections:
@@ -45,11 +47,11 @@ Given-When-Then scenarios describing all expected behaviors. Group them logicall
 ```
 
 ### 3. Acceptance Criteria
-Checklist of conditions for "done" beyond the scenarios. These capture cross-cutting concerns, non-functional requirements, or constraints that don't fit neatly into Given-When-Then.
+Checklist of conditions for "done" beyond the scenarios. These capture cross-cutting concerns, non-functional requirements, or constraints that don't fit neatly into Given-When-Then. Each one names how it's observed (entry point, starting state, exact result), or is marked `(static)` when only the code can show it.
 
 ```markdown
-- [ ] [Criterion 1]
-- [ ] [Criterion 2]
+- [ ] [Entry point], with [starting state]: [exact observable result]
+- [ ] (static) [Constraint on the code that nothing at runtime shows]
 ```
 
 ### 4. Dependencies

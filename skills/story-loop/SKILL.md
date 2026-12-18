@@ -1,9 +1,9 @@
 ---
 name: story-loop
-description: Run an autonomous implementation loop over a source of work — a lane plan, a user-stories doc, a PRD, a Linear issue, PR review findings, or a backend PR whose frontend impact must be derived. Resolves a run contract up front (scope, git policy, time tracking, PR self-review, autonomy), checks preconditions, normalizes the source into an ordered work list, then drives research → implement → quality gates → verify → commit → PR → self-review-and-fix → CI per item via sub-agents, publishing decisions and open questions to the tracker as it goes. Use when asked to work through stories autonomously, run the story loop or a factory run, or implement a doc end to end.
+description: Run an autonomous implementation loop over a source of work — a lane plan, a user-stories doc, a PRD, a Linear issue, PR review findings, or a backend PR whose frontend impact must be derived. Resolves a run contract up front (scope, git policy, time tracking, PR self-review, autonomy), checks preconditions, normalizes the source into an ordered work list, then drives research → implement → quality gates → runtime acceptance check → commit → PR → self-review-and-fix → CI per item via sub-agents, publishing decisions and open questions to the tracker as it goes. Use when asked to work through stories autonomously, run the story loop or a factory run, or implement a doc end to end.
 metadata:
   author: Bruno Zaninello
-  version: "2.4.0"
+  version: "2.5.0"
 ---
 
 # Story Loop
@@ -78,7 +78,7 @@ Before reading the source, before `git log`, before anything else: determine the
 | **Scope** | one named item / a named subset / everything remaining in the source | ask |
 | **Git policy** | `branch-pr` · `same-branch` · `stage-only` · `none` | ask |
 | **Timing** | on (path to timing log) / off | ask |
-| **PR self-review** | `off` · `blocking-only` · `all-findings` | ask |
+| **PR self-review** | `off` · `blocking-only` · `all-findings` | `blocking-only` |
 | **Autonomy** | full send / check in between items | full send |
 
 - **`branch-pr`** — one branch per item, one draft PR per item. Never fold two items into one branch.
@@ -95,9 +95,10 @@ Before reading the source, before `git log`, before anything else: determine the
 the findings **on that same branch** — no new branch, no second PR, never its own work item. The fix
 diff goes back through the same quality gates as the implementation itself. `blocking-only` fixes
 the Blocking group; `all-findings` fixes the worthwhile non-blocking ones too. Read the invoking
-text accordingly: "review the PR too" → `blocking-only`; "review it and fix everything it finds" →
-`all-findings`. It needs a git policy that produces a PR — under `stage-only` / `none` there's
-nothing to review, so don't ask about it, and say once that it's off for this run. See `REVIEW.md`.
+text accordingly: "review it and fix everything it finds" → `all-findings`; "no review", "skip the
+self-review" → `off`. Unstated, it's `blocking-only`; small low-risk diffs skip it per item
+(`REVIEW.md`, Preconditions). It needs a git policy that produces a PR — under `stage-only` /
+`none` there's nothing to review, so say once that it's off for this run. See `REVIEW.md`.
 
 **Never gate an item on the previous item's PR being merged, reviewed, or acknowledged.** A stack of
 open PRs is the expected steady state, and needing to rebase the stack later is a normal cost, not a
@@ -122,9 +123,8 @@ its item starts (Step 4, step 1) unless the invoking text says to leave the tick
 
 **Ask about the unresolved knobs in a single `AskUserQuestion` call.** If the invoking text already
 settles them, ask nothing and go straight to Step 1. Never ask one at a time, and never ask about a
-knob the text already answered. `AskUserQuestion` takes at most four questions per call, and autonomy
-has a silent default, so the askable knobs are scope, git policy, timing, and PR self-review. Drop
-the self-review question when the git policy is already `stage-only` / `none`.
+knob the text already answered. Autonomy and PR self-review have silent defaults, so the askable
+knobs are scope, git policy, and timing.
 
 Then **echo the resolved contract back in one short block** so it's visible and correctable. Don't
 write it to disk for a single-item run — for a multi-item run it goes in `progress.md` (Step 4).
@@ -161,6 +161,11 @@ counts as failed.
 5. **The env is up** — containers from the env file run, and their ports answer.
 6. **Coherence answers**, in a Coherence repo — `npx --no -- coherence --version` in each checkout
    or worktree an item will use. A failure never parks an item: `COHERENCE.md` says what to do.
+7. **The app runs and can be driven** — the repo's documented start command brings the app up in
+   the checkout an item will use, and for UI items a browser driver answers (Tidewave's
+   `browser_eval`, the Chrome DevTools MCP server, or `agent-browser --version`). A failure never
+   parks an item: the acceptance check (Step 4, step 6) reports what it can't run as `blocked`,
+   and the PR carries that as a gate. Log it and notify.
 
 Anything missing **parks the items that depend on it**, never the run. Log it as a blocker, notify
 the human (inside bb, a push notification), and carry on with the rest. Re-check parked items'
@@ -259,6 +264,15 @@ included.
      the repo's existing accessible primitives (dialog, form field, announcer) with `file:line`, so
      the implementer reuses them instead of rebuilding them. Treat the derived criteria as part of
      the item's acceptance criteria from here on.
+   - **Verification plan.** For each acceptance criterion, accessibility criteria included, the
+     concrete check that shows it holds: the entry point (route, endpoint, command), the starting
+     state and how to create it, and the exact expected result, quoted from the criterion; plus
+     how the app starts in this checkout. A criterion only the code can show is marked `static`.
+     Write it to `<work-folder>/verification/<item-id>-plan.md` **before dispatching the
+     implementer** (from the criteria yourself, when research is skipped or reused). From then on
+     it's frozen: the implementer reads it, nobody edits it, step 6 runs it. A bar set after the
+     code exists bends toward what got built. A criterion that can't become a check as written is
+     a gap in the source: log it per `DECISIONS.md` and leave its wording alone.
 3. **Implement** — `general-purpose` sub-agent, handed the research brief directly. It writes the
    tests in the story's Test Plan along with the code, and runs them. Comments follow the footer's
    rule, and every claim in one must be true of the code as written. The research's design
@@ -268,27 +282,40 @@ included.
 5. **Gates** — one sub-agent runs them in order, over the staged diff:
    - **Schema** *(only if the diff touches migrations, schema, or queries)* — `/review-postgres-schema`.
    - **Test audit** — `/test-coverage` audits the implementer's tests and fixes what it flags. It
-     doesn't author the coverage; the Test Plan already did.
+     doesn't author the coverage; the Test Plan already did. The summary carries its red-green
+     result and its list of existing tests the diff deleted, skipped or loosened.
    - **Verify** — **actually runs** the project's test suite, typecheck, and lint using the
      commands from the repo's CLAUDE.md, and pastes each command's final output line. Never "looks
      correct". On failure: fix and re-verify. After 3 failed rounds, stop and log a decision; carry
      on only if the failure is pre-existing and unrelated. Otherwise park the item per
      `DECISIONS.md`'s "park, don't halt" rule and move to the next independent item.
-   - **Enhance** — `/enhance-code`. Apply findings, then re-verify if anything changed.
+   - **Enhance** — `/enhance-code`, limited by the brief to **High and Medium impact findings on
+     lines the diff added or changed**. Fix those, then re-verify if anything changed. The rest is
+     listed in the summary, unfixed, for Open findings: this gate's finder is also its fixer, so
+     fixing everything it finds grows the item.
 
    Stage after each gate that changed code.
-6. **Acceptance check** — a separate sub-agent, never the implementer or the gates agent, compares
-   the staged diff against this item's acceptance criteria — including accessibility criteria for UI
-   items — and reports what's unmet. A criterion that fails today is unmet, even when another slice
-   plans to meet it: name that slice. Fix gaps, then re-verify. Do not narrow the item to make it
-   pass.
+6. **Acceptance check** — a separate sub-agent, never the implementer or the gates agent, invokes
+   `/verify-acceptance` in loop mode with this item's acceptance criteria (including accessibility
+   criteria for UI items), the frozen verification plan, and `<work-folder>/verification/` as the
+   evidence folder. It runs each check against the running app, changes nothing, and returns a
+   status per criterion with the evidence it captured.
+   - **`failed`** → a fix sub-agent, briefed with each row's expected result, observed result and
+     evidence, not a guessed cause. The fix goes through step 5, then the check re-runs the failed
+     rows plus any whose code the fix touched. Cap: two fix cycles; a row still failing parks the
+     item per `DECISIONS.md`'s "park, don't halt" rule.
+   - **`blocked` / `not run`** are not passes. The item carries on, the PR's merge-readiness line
+     names them as a gate, and they go under Open findings.
+   - A criterion that fails today is unmet, even when another slice plans to meet it: name that
+     slice. Do not narrow the item, or reword a criterion or its check, to make it pass.
 7. **Status** — a stories doc this run derived (`INTAKE.md`, Branch B) gets its status column
    updated. A shared source or spec doc is never edited: status goes to the tracker (step 12).
 8. **Commit** — one conventional commit for the item, or a small number of them. Skip if the git
    policy is `stage-only` or `none`.
 9. **PR** — invoke `/create-pr` in **loop mode**: it asks nothing and takes what you pass. Pass the
    branch, base, stack position, tracker issue, the item's decisions, and a merge-readiness line
-   (`can merge` / `gated on <X>` / `needs fix`; a dev pin or an unmerged base PR is a gate). It keeps
+   (`can merge` / `gated on <X>` / `needs fix`; a dev pin, an unmerged base PR, or a criterion the
+   acceptance check couldn't verify is a gate). It keeps
    the repo's PR template checklist. Never hand-roll `gh pr create`.
    - `branch-pr`: a **draft** PR targeting the base, so the stack is explicit on GitHub.
    - `branch-pr-from-trunk`: the same, targeting the trunk.
@@ -297,7 +324,8 @@ included.
 
    **Do not ask questions during this phase.** Make reasonable calls and proceed. **Never comment
    on the PR**, in this step or any other: what a comment would say goes to the tracker (step 12).
-10. **Self-review the PR** *(only if the contract set PR self-review on)* — sub-agent invokes
+10. **Self-review the PR** *(unless the contract set PR self-review `off`, or the diff is under
+    `REVIEW.md`'s size floor)* — sub-agent invokes
     `/review-pr` against the PR just created, writing the review to the work folder. Don't wait for
     CI to start it. Fix the Blocking group (`blocking-only`) or blocking plus worthwhile
     non-blocking findings (`all-findings`), **on the same branch — never a new branch or a second
@@ -368,8 +396,9 @@ bb thread output <id> --json              # → {output}: the child's final mess
 - **Environment.** `--environment` takes an environment id or a checkout path. A child working in
   another repo gets that repo's checkout or worktree.
 - **One writer per repo.** Within one repo, never run two children that write files at once. Writers
-  in different repos may run in parallel, and read-only children (research, review, acceptance) may
-  overlap a writer.
+  in different repos may run in parallel, and read-only children (research, review) may overlap a
+  writer. The acceptance check runs the checkout's code, so it never overlaps a writer in that
+  checkout.
 - **Model.** Omitted, a child takes the project's default model. Pass `--model` only for research;
   reviews, gates and the lane check always run on the default. Record the model you passed (or
   `default`) in the timing row at spawn.
@@ -437,7 +466,8 @@ stops or slows the loop, and never replaces `progress.md` or the tracker.
 - **Phases** — `bb loop phase <key> <phase> running --thread <child id>` right after spawning, then
   `done` or `failed` with a one-line `--note` when it returns. Steps map to phases: 2 `research`,
   3 `implement`, 6 `acceptance`, 8 `commit` and 9 `pr` (yours — no `--thread`), 10 `review` for
-  `/review-pr` and `fix` for applying findings, 11's CI fix child `fix`. The gates child (5) opens
+  `/review-pr`. A fix child is `fix`, whether its findings came from the acceptance check (6), the
+  review (10) or CI (11). The gates child (5) opens
   `verify` at spawn; when it returns, record each gate it ran — `schema`, `tests`, `verify`,
   `enhance` — as `done` or `failed` from its summary, all with its `--thread`. Re-run gates are
   later rounds of their own phases. A short-path child reports `implement`, then `verify`. Steps

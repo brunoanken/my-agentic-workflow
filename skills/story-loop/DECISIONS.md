@@ -23,15 +23,20 @@ It holds, in this order:
    their trade-offs, your recommendation, and which items it blocks, if any.
 3. **Decisions made without you** — collapsible. Each: what was decided, why, and how to override
    it (what changes, which PR).
-4. **Open findings** — collapsible. Review and lane-check findings left open, each with its owning
-   item and PR.
+4. **Open findings** — collapsible. Review and lane-check findings left open, gate findings listed
+   but not fixed, and criteria the acceptance check couldn't verify, each with its owning item and
+   PR.
 
 Collapsible: Linear `>>> Title` … `>>>` on its own line; GitHub `<details><summary>Title</summary>`.
 
 **Elsewhere:**
 
-- **One tracker comment per finished item**: its PR, merge readiness, what it decided, and the
-  self-review outcome (`REVIEW.md`). The comments are the history; the section is the current state.
+- **One tracker comment per finished item**: its PR, merge readiness, what it decided, the
+  acceptance check's result (each criterion's status, with the evidence file for anything not
+  `passed`), the self-review outcome (`REVIEW.md`), and a **Caught by** line: how many problems
+  each step caught that earlier steps had passed (red-green, acceptance check, self-review, CI),
+  so runs show which steps earn their cost. The comments are the history; the section is the
+  current state.
 - **Never a PR comment.** The PR body keeps its merge-readiness line and the code tradeoffs a
   reviewer needs; the run's decisions and findings live in the tracker.
 - **No @mentions** anywhere. Inside bb, a push notification reaches the human instead.

@@ -20,11 +20,12 @@ Every UI story MUST include all of the following sections:
 2-3 sentences describing what this story delivers and what the user can do after it's implemented. Focus on the outcome, not the implementation.
 
 ### 2. Acceptance Criteria
-Checklist of conditions that must be true for this story to be considered "done." Each criterion is a concrete, verifiable statement.
+Checklist of conditions that must be true for this story to be considered "done." Each criterion is checked against the running app before the PR opens, so it names where it's observed, the state it starts from, and the exact result a user sees. Mark a criterion `(static)` only when nothing at runtime can show it.
 
 ```markdown
-- [ ] [Criterion 1]
-- [ ] [Criterion 2]
+- [ ] On [page], with [starting state], [action] shows [exact text or state]
+- [ ] On the invoice list, with one overdue invoice, the row shows the badge *Overdue* and sorts first
+- [ ] (static) No new runtime dependency is added
 ```
 
 ### 3. Interaction Flow

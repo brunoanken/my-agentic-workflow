@@ -1,9 +1,9 @@
 ---
 name: review-pr
-description: Multi-lens PR review (DB/perf, code quality, completeness vs linked issue, test quality, UX and accessibility) that verifies the PR against its linked ticket by default and separates blocking issues (unjustified scope gaps, new bugs/edge cases, over-engineering) from non-blocking findings, with shared context fetched once and lenses gated by what actually changed. Use when asked to review a GitHub pull request in depth.
+description: Multi-lens PR review (DB/perf, code quality, completeness vs linked issue, test quality, UX and accessibility, plus an attack lens on risky or large diffs) that verifies the PR against its linked ticket by default and separates blocking issues (unjustified scope gaps, new bugs/edge cases, over-engineering) from non-blocking findings, with shared context fetched once and lenses gated by what actually changed. Use when asked to review a GitHub pull request in depth.
 metadata:
   author: brunozaninello
-  version: "2.5.0"
+  version: "2.6.0"
 ---
 
 # Review PR
@@ -27,7 +27,7 @@ Everything else — style, idiom mismatches, minor perf notes, cosmetic issues, 
 
 ## Why this skill is structured this way
 
-Five specialized lenses could look at the same PR, but not every lens is relevant to every PR, and spawning a subagent only to have it reply "not applicable" still costs a full copy of the shared context. So: fetch shared context exactly once, decide from the changed-file list which lenses actually apply, and only fan out to subagents when the PR is big enough that parallelism and independent judgment are worth the context-duplication cost. For small PRs, do the whole review yourself in one pass — no spawns, nothing to dedup. For larger PRs, spawn only the applicable lenses, and do the merge/scoring pass yourself using the context you already have rather than paying for a fresh agent to re-ingest it.
+Six specialized lenses could look at the same PR, but not every lens is relevant to every PR, and spawning a subagent only to have it reply "not applicable" still costs a full copy of the shared context. So: fetch shared context exactly once, decide from the changed-file list which lenses actually apply, and only fan out to subagents when the PR is big enough that parallelism and independent judgment are worth the context-duplication cost. For small PRs, do the whole review yourself in one pass — no spawns, nothing to dedup. For larger PRs, spawn only the applicable lenses, and do the merge/scoring pass yourself using the context you already have rather than paying for a fresh agent to re-ingest it.
 
 ## Steps
 
@@ -55,6 +55,7 @@ From the changed-file list (already in hand from step 1, no extra calls needed),
 - **Database & performance** — in scope if the diff touches migration files (`migrations/`), a DataStore/SQL implementation file, or any file whose hunks contain SQL or query-builder calls (`SELECT`/`INSERT`/`UPDATE`/`DELETE`/`JOIN`, ORM query methods, etc.). This is deliberately broader than "schema changes" — a modified or new query on an existing table still needs this lens.
 - **Test quality** — in scope if any changed file matches a test naming convention (`*.test.ts`, `*.spec.ts`, `__tests__/`, etc.). If in scope, this lens always gets the *full* diff, never trimmed — judging untested branches/edge cases requires seeing the non-test source changes too, not just the test file.
 - **UX** — in scope if the diff touches user-facing files (components, routes/pages, client-visible UI). Out of scope for pure backend/infra PRs.
+- **Attack** — in scope if the diff touches a risk area: authentication or permissions, money or other irreversible data, migrations or backfills, concurrency (locks, transactions, queues, retries), or parsing of external input. Also in scope for any diff over roughly 300 changed lines (generated code and lockfiles excluded). Out of scope otherwise: on a small, low-risk diff a lens told to find problems mostly finds noise.
 
 In a repo that uses Coherence (`coherence.config.json` at its top), no lens reviews `.coherence/**`: those are records the tool writes, and their lines don't count toward the size estimate. A changed `*.spec.md` is a statement of requirements: the completeness lens checks the diff against it, and no lens reviews it as code.
 
@@ -82,6 +83,8 @@ over-engineering/overcomplication relative to this codebase's actual architectur
 Everything else is NON-BLOCKING, even if worth reporting (e.g. DB/perf notes, style, minor gaps).
 When in doubt about whether disclosed scope-narrowing reasoning is sound, call it BLOCKING.
 A claim about runtime behaviour cites the command run or the file:line that shows it, or it's dropped.
+A BLOCKING bug or edge-case finding states its trigger (the input, sequence or state) and the path
+that reaches it. One with no concrete trigger is dropped.
 Do not re-fetch the PR diff, PR description, or linked issue — they're already in your prompt above.
 Do not run the test suite, linter, typechecker, or build — assume CI catches those; only read code.
 ```
@@ -104,13 +107,22 @@ Do not run the test suite, linter, typechecker, or build — assume CI catches t
 
 Accessibility is part of this lens: invoke the `/review-accessibility` skill in review mode on the trimmed diff, read-only — it returns findings, it doesn't fix them. If the linked issue or story has an Accessibility section, unmet criteria there are coverage gaps like any other. An a11y defect this diff introduces that blocks a task for keyboard or screen-reader users (`review-accessibility`'s High impact) is a new bug, so it's **blocking**; its Medium and Low findings are non-blocking.
 
+**f. Attack** (only if in scope per step 2). The other lenses check the change against what it was meant to do. This one assumes it's wrong somewhere and tries to show where: its job is to break confidence in the change, not to confirm it.
+
+- **Construct failure scenarios**, each with its trigger (the specific input, sequence, state or timing), the path through the changed code with `file:line`, and the wrong outcome. Look where a happy-path read doesn't: empty, huge, duplicate or malformed input; a failure halfway through a multi-step operation; a retry or double submit; two callers at once; stale data and ordering; a caller from another tenant or role; a migration or rollback against populated tables; callers the diff didn't update. Read code outside the diff when a scenario needs it.
+- **Drop what you can't make concrete.** "This could race" is not a finding.
+- **At most five findings, strongest first, no minimum.** "No findings" is a valid and common result: don't manufacture a scenario to have something to report.
+- **Stay off the other lenses' ground** (conventions, right-sizing, assertion quality, ticket coverage), and end each finding with the one-line test that would reproduce it.
+
+A scenario that holds is blocking under criterion 2.
+
 ### 3c. Dedup and score
 
 Do this yourself, in-thread, using the shared context block you already have (from step 1) plus the raw finding lists returned by whichever lenses you spawned — don't spawn a fresh agent just to re-ingest context you're already holding. Only spawn a dedicated dedup agent when 4+ lenses were fanned out or the combined raw finding count is large (rough guide: 12+) — at that scale independent cross-checking earns back its cost.
 
 Either way, apply the same process:
-- Merge findings from different lenses that point at the same root cause into a single entry (keep the strongest rationale, note which lenses independently flagged it — corroboration from multiple lenses is a signal of real severity, not a reason to list it multiple times).
-- Drop: pre-existing issues (not introduced by this diff), issues a linter/typechecker/CI would already catch, pedantic nitpicks a senior engineer wouldn't raise, anything that reads as a false positive on closer inspection of the diff, and runtime-behaviour claims with no command or `file:line` behind them.
+- Merge findings from different lenses that point at the same root cause into a single entry (keep the strongest rationale, and note which lenses flagged it). Agreement between lenses is not evidence: they share a model and its blind spots, so a merged finding stands or falls on its own trigger and `file:line`.
+- Drop: pre-existing issues (not introduced by this diff), issues a linter/typechecker/CI would already catch, pedantic nitpicks a senior engineer wouldn't raise, anything that reads as a false positive on closer inspection of the diff, runtime-behaviour claims with no command or `file:line` behind them, and bug findings with no concrete trigger or no path that reaches it. Before a bug finding goes in the Blocking group, trace it from trigger to outcome in the code yourself.
 - Never drop a database or general performance finding for being "minor" — keep it non-blocking, just size the severity honestly.
 - Re-confirm the BLOCKING/NON-BLOCKING call per finding — a lens can mislabel, so re-check against the three blocking criteria from the intro (unjustified incomplete coverage, new bug/unhandled edge case, unwarranted over-engineering) rather than trusting the lens's tag at face value. When a disclosed scope-cut's soundness is genuinely ambiguous, keep it blocking.
 - Re-confirm final severity per finding using this rubric (severity is orthogonal to blocking/non-blocking — a non-blocking finding can still be high-severity-in-its-own-right, e.g. a bad-but-pre-existing-pattern-adjacent perf issue):
