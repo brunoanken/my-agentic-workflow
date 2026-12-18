@@ -17,6 +17,46 @@ Entries are grouped by date, and each line names the skill it touches.
 
 ---
 
+## 2026-12-17 — the loop runs what it built, and review findings need proof
+
+No step of `story-loop` ever started the app. "Works" meant tests the implementer wrote, a
+sub-agent reading the diff against the criteria, and CI. A survey of how labs and practitioners run
+these loops put the gap there: an independent agent drives the running product against criteria
+fixed before coding, and returns a status and its own evidence per criterion. Review was closer
+than it looked, so those changes are small. None of this has met a real run yet.
+
+Left out on purpose: a second-model review (thin, mostly vendor-sourced evidence), findings quotas
+and until-clean loops (documented failures), and `record-demo-video` as a gate (a rehearsed happy
+path with no assertions).
+
+### Added
+
+- `verify-acceptance` — runs each acceptance criterion against the running app and returns one row
+  per criterion (`passed`, `failed`, `blocked`, `not run`) with evidence it captured itself. Never
+  edits code. Has a loop mode.
+- README — `agent-browser` as an optional CLI dependency; Tidewave and Chrome DevTools are
+  `verify-acceptance`'s other browser drivers.
+
+### Changed
+
+- `story-loop` (2.5.0) — research writes a verification plan, one check per criterion, frozen
+  before the implementer starts; the acceptance check (step 6) runs it through
+  `/verify-acceptance` instead of reading the diff. Failed rows get two fix cycles, then the item
+  parks; `blocked` and `not run` rows gate the PR. PR self-review defaults to `blocking-only`, with
+  a size floor for small low-risk diffs. A review's bug finding needs its trigger and path, and the
+  fixer reproduces it with a failing test first. The enhance gate fixes only High and Medium
+  findings on changed lines. Pre-flight check 7: the app starts and a browser driver answers. The
+  tracker comment carries the per-criterion result and a "Caught by" line.
+- `write-user-stories` (1.6.0) — every acceptance criterion names where it's observed, the state
+  it starts from, and the exact result, or is marked `(static)`. Both templates updated.
+- `test-coverage` (2.8.0) — red-green: each new or changed test must fail against the code without
+  the change, run in a temporary worktree. The audit reports every existing test the diff deleted,
+  skipped or loosened; an unexplained one is Critical.
+- `review-pr` (2.6.0) — an attack lens on risky or large diffs: concrete failure scenarios, at most
+  five, no minimum. Lens agreement no longer counts as evidence, and a bug finding with no concrete
+  trigger is dropped.
+- `enhance-code` — a caller can narrow what gets fixed; findings left unfixed are still listed.
+
 ## 2026-12-17 — the loop and the review skills work inside a Coherence repo
 
 Coherence (`@posthog/coherence`) hooks every session of a repo that adopts it, sub-agents included.

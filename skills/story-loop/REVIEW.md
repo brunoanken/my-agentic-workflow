@@ -1,6 +1,6 @@
 # PR self-review
 
-Only applies when the run contract set **PR self-review** to `blocking-only` or `all-findings`. If
+Applies unless the run contract set **PR self-review** to `off`. Unstated, it's `blocking-only`. If
 it's off, none of this happens.
 
 This is the loop reviewing **its own output**: the PR it just created for the item it just finished.
@@ -12,6 +12,12 @@ that's intake (`INTAKE.md`, Branch A).
 Needs a PR to exist, so it needs a git policy that produces one: `branch-pr`,
 `branch-pr-from-trunk`, or `same-branch`. Under `stage-only` / `none` there is nothing to review —
 say so once when the contract resolves and treat self-review as off for the run.
+
+**Size floor.** Skip the review when the item's diff is under about 50 changed lines (generated
+code and lockfiles excluded) and touches no authentication or permission code, money or other
+irreversible data, migrations, or concurrency (locks, transactions, queues, retries): a review that
+small rarely finds anything. Say so in the item's tracker comment. Short-path items are never
+skipped: a pin or a schema change is small in lines and large in consequences.
 
 Runs **after** the item's PR exists and **before** the next item's branch is cut. Keeping that order
 is what makes the "no new branch" rule free: item N+1 branches off item N's already-fixed branch, so
@@ -53,6 +59,9 @@ a PR's state, what a test proves) needs the command the reviewer ran or a `file:
 Check the ones you'd act on. A claim without proof, or one the check disproves, is neither fixed nor
 published; log it as a rejected finding with what the check showed.
 
+**A Blocking bug finding also needs its trigger** (the input, sequence or state) and the path that
+reaches it, with `file:line`. Without both, reject it the same way.
+
 | Contract | Fix | Log instead of fixing |
 |---|---|---|
 | `blocking-only` (default) | every finding in the **Blocking** group | the whole Non-Blocking group → Open findings in the tracker, with the review file linked |
@@ -77,12 +86,17 @@ Review fixes are code like any other code, and they're written under more time p
 context than the original implementation — which is exactly when quality slips. **The fix diff goes
 through the same gates as the item's own implementation, not a lighter version of them.**
 
-1. **Fix** — sub-agent, handed the review file path and the explicit list of findings to fix.
+1. **Fix** — sub-agent, handed the review file path and the explicit list of findings to fix. For
+   each bug finding it first writes the test that reproduces it and sees it fail, then fixes, then
+   sees it pass; its summary pastes both result lines. A bug it can't reproduce after an honest
+   attempt (a race often lands here) isn't fixed: it comes back as a rejected finding with the
+   reproduction it tried, under Open findings.
 2. **Stage** — `git add`.
 3. **Run the loop's gates and acceptance check (steps 5–6) over the fix diff**, with the same
    standards. The fixer writes tests for new or changed behaviour; `/test-coverage` audits them.
    The acceptance check confirms the fixes didn't break or narrow the item's criteria while
-   satisfying the reviewer.
+   satisfying the reviewer: it re-runs the criteria whose entry points the fix diff touches, and
+   all of them when that's unclear.
 
    The gates are auto-selected by what the fix diff actually touches, exactly as in the main loop —
    a one-line null-check fix doesn't need the schema gate. Auto-selected means *judged*, not

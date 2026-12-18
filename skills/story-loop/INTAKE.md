@@ -81,6 +81,10 @@ sub-issues.
    tracker issue it maps to, if any — an epic's sub-issue, a task list's ticket, or the PR's linked
    issue for review findings. The loop moves that issue to in-progress when the item starts.
    Preserve the source's own ordering and ids, so tracker updates and PRs name the same items.
+   Keep each criterion's wording as the source wrote it: research turns each one into a concrete
+   check (`SKILL.md`, Step 4, step 2), and intake never rewrites one to make it checkable. An item
+   with no stated criteria (a review finding, a bug report) gets one: the reported behaviour no
+   longer occurs, checked by reproducing the report.
 2. **Check real repo state**, not the status column: `git log`, `gh pr list --state open`,
    `git branch -a`. A doc that says "Story 3: Not started" while an open PR implements it is a
    conflict, not a starting point. Status columns go stale; the repo does not.
@@ -103,7 +107,8 @@ non-blocking by default, log it, keep moving.
    `write-user-stories` skill — it produces `docs/YYYY_MM_DD_feature_name/user-stories.md` with
    acceptance criteria and test specs already in the right shape, sequenced so dependencies flow
    forward. For a genuinely small source (one Linear ticket, one bug), a short inline list in the
-   work folder is enough; don't ceremony it up.
+   work folder is enough; don't ceremony it up. Write each criterion the way `write-user-stories`
+   does: where it's observed, the state it starts from, the exact result.
 3. **Write the list to disk** in the work folder. The derived doc *becomes* the source doc: the loop
    updates its status column, and the timing log sits beside it. If the source was a tracker issue,
    every derived item carries it as its tracker issue.
